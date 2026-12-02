@@ -12,6 +12,26 @@ namespace trainer {
 namespace {
 constexpr const char* kPrefsNs = "eng_g5";
 constexpr const char* kSdVocabPath = "/english_trainer/vocab.json";
+constexpr uint32_t kSaveDebounceMs = 1200;
+
+// 10 smooth brightness levels (1..10) -> PWM 30..255
+constexpr uint8_t kBrightnessPwmTable[10] = {
+    30, 52, 76, 102, 128, 154, 180, 205, 230, 255
+};
+
+// Harmonious Kawaii Macaron Pastel colors for the 10 units
+constexpr uint32_t kKawaiiUnitColors[10] = {
+    0xF472B6,  // Unit 1: 櫻花粉 Sakura Pink
+    0xA78BFA,  // Unit 2: 薰衣草 Lavender
+    0x38BDF8,  // Unit 3: 天空藍 Sky Blue
+    0xFB923C,  // Unit 4: 蜜桃橘 Peach Orange
+    0x34D399,  // Unit 5: 薄荷綠 Mint Green
+    0xFBBF24,  // Unit 6: 蜂蜜黃 Honey Yellow
+    0xFB7185,  // Unit 7: 草莓紅 Strawberry Rose
+    0x818CF8,  // Unit 8: 藍莓紫 Periwinkle
+    0xF43F5E,  // Unit 9: 珊瑚粉 Coral Pink
+    0x2DD4BF,  // Unit 10: 奶油青 Tiffany Mint
+};
 }  // namespace
 
 void VocabStore::init(fs::FS* sdFs) {
@@ -27,6 +47,11 @@ void VocabStore::init(fs::FS* sdFs) {
     Serial.printf("[VOCAB] Loaded %u units, %u built-in Grade 5 words\n",
                   static_cast<unsigned>(units_.size()),
                   static_cast<unsigned>(words_.size()));
+  }
+
+  // Apply Kawaii Macaron Pastel palette consistently across units
+  for (size_t i = 0; i < units_.size(); ++i) {
+    units_[i].colorRgb = kKawaiiUnitColors[i % 10];
   }
 
   progress_.assign(words_.size(), WordProgress{});
@@ -95,7 +120,7 @@ bool VocabStore::tryLoadFromSd(fs::FS* sdFs) {
     u.id = (idStr[0] != '\0') ? String(idStr) : (String("u") + String(uIdx + 1));
     u.titleZh = uObj["title_zh"] | "單元";
     u.titleEn = uObj["title_en"] | "Unit";
-    const char* colorStr = uObj["color"] | "0x2563EB";
+    const char* colorStr = uObj["color"] | "0xF472B6";
     u.colorRgb = static_cast<uint32_t>(std::strtoul(colorStr, nullptr, 0));
     parsedUnits.push_back(std::move(u));
 
@@ -118,7 +143,7 @@ bool VocabStore::tryLoadFromSd(fs::FS* sdFs) {
       }
     }
     ++uIdx;
-    if (uIdx >= 20) break;  // Reasonable cap
+    if (uIdx >= 20) break;
   }
 
   if (parsedUnits.empty() || parsedWords.size() < 4) {
@@ -137,8 +162,10 @@ void VocabStore::loadProgress() {
   }
   totalXp_ = prefs.getUInt("xp", 0);
   streak_ = prefs.getUInt("streak", 0);
-  volumeLevel_ = prefs.getUChar("vol", 2);
-  if (volumeLevel_ > 2) volumeLevel_ = 2;
+  volumeStep_ = prefs.getUChar("vol10", 8);
+  if (volumeStep_ > 10) volumeStep_ = 8;
+  brightnessStep_ = prefs.getUChar("bri10", 7);
+  if (brightnessStep_ < 1 || brightnessStep_ > 10) brightnessStep_ = 7;
 
   std::vector<uint8_t> masteryBuf(words_.size(), 0);
   std::vector<uint8_t> wrongBuf(words_.size(), 0);
@@ -152,14 +179,26 @@ void VocabStore::loadProgress() {
   prefs.end();
 }
 
-void VocabStore::saveProgress() {
+void VocabStore::markDirty() {
+  dirty_ = true;
+  lastDirtyMs_ = millis();
+}
+
+void VocabStore::flushIfNeeded(uint32_t nowMs, bool force) {
+  if (!dirty_) return;
+  if (!force && (nowMs - lastDirtyMs_) < kSaveDebounceMs) return;
+  saveProgressNow();
+}
+
+void VocabStore::saveProgressNow() {
   Preferences prefs;
   if (!prefs.begin(kPrefsNs, false)) {
     return;
   }
   prefs.putUInt("xp", totalXp_);
   prefs.putUInt("streak", streak_);
-  prefs.putUChar("vol", volumeLevel_);
+  prefs.putUChar("vol10", volumeStep_);
+  prefs.putUChar("bri10", brightnessStep_);
 
   std::vector<uint8_t> masteryBuf(words_.size(), 0);
   std::vector<uint8_t> wrongBuf(words_.size(), 0);
@@ -170,6 +209,11 @@ void VocabStore::saveProgress() {
   prefs.putBytes("mastery", masteryBuf.data(), masteryBuf.size());
   prefs.putBytes("wrong", wrongBuf.data(), wrongBuf.size());
   prefs.end();
+  dirty_ = false;
+  Serial.printf("[NVS] Saved progress (xp=%lu vol=%u/10 bri=%u/10)\n",
+                static_cast<unsigned long>(totalXp_),
+                static_cast<unsigned>(volumeStep_),
+                static_cast<unsigned>(brightnessStep_));
 }
 
 std::vector<size_t> VocabStore::wordsInUnit(size_t unitIdx) const {
@@ -218,7 +262,7 @@ void VocabStore::setMastery(size_t wordIdx, uint8_t level) {
   if (level >= 3 && progress_[wordIdx].wrongCount > 0) {
     progress_[wordIdx].wrongCount = 0;
   }
-  saveProgress();
+  markDirty();
 }
 
 void VocabStore::recordCorrect(size_t wordIdx) {
@@ -229,6 +273,7 @@ void VocabStore::recordCorrect(size_t wordIdx) {
   if (progress_[wordIdx].wrongCount > 0) {
     --progress_[wordIdx].wrongCount;
   }
+  markDirty();
 }
 
 void VocabStore::recordWrong(size_t wordIdx) {
@@ -239,6 +284,7 @@ void VocabStore::recordWrong(size_t wordIdx) {
   if (progress_[wordIdx].wrongCount < 20) {
     ++progress_[wordIdx].wrongCount;
   }
+  markDirty();
 }
 
 void VocabStore::addSessionReward(uint32_t xpDelta, bool completedSession) {
@@ -246,12 +292,24 @@ void VocabStore::addSessionReward(uint32_t xpDelta, bool completedSession) {
   if (completedSession) {
     ++streak_;
   }
-  saveProgress();
+  markDirty();
 }
 
-void VocabStore::setVolumeLevel(uint8_t level) {
-  volumeLevel_ = std::min<uint8_t>(level, 2);
-  saveProgress();
+void VocabStore::setVolumeStep(uint8_t step) {
+  volumeStep_ = std::min<uint8_t>(step, 10);
+  markDirty();
+}
+
+void VocabStore::setBrightnessStep(uint8_t step) {
+  if (step < 1) step = 1;
+  if (step > 10) step = 10;
+  brightnessStep_ = step;
+  markDirty();
+}
+
+uint8_t VocabStore::brightnessPwm() const {
+  const uint8_t idx = (brightnessStep_ >= 1 && brightnessStep_ <= 10) ? (brightnessStep_ - 1) : 6;
+  return kBrightnessPwmTable[idx];
 }
 
 }  // namespace trainer
