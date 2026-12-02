@@ -19,6 +19,7 @@
 |---|---|---|---|
 | `projects/cores3-intercom` | 親子視訊對講機 (Intercom) | CoreS3 + Tab5 | 雙向 PTT 語音＋即時影像對講機，支援 SoftAP 直連與區網 Wi-Fi |
 | `projects/tab5-english-trainer` | 國小五年級英文單字樂園 | Tab5 | 教育部 108 課綱小五 160 字、離線真人標準/慢速發音、例句填空與 Duolingo 風闖關測驗 |
+| `projects/cores3-ble-media` | CoreS3 BLE 藍牙多媒體遙控器 | CoreS3 | BLE HID 藍牙媒體遙控器（LVGL 介面＋FACES Gamepad3 實體按鍵支援） |
 
 ---
 

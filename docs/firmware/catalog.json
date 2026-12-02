@@ -1,6 +1,6 @@
 {
-  "updated_at": "2026-12-02 07:31 UTC",
-  "version": "2026.12.02-3cb6dd5",
+  "updated_at": "2026-12-02 09:11 UTC",
+  "version": "2026.12.02-531e2a9",
   "apps": [
     {
       "id": "intercom",
@@ -73,6 +73,30 @@
         "size": 12474899,
         "sha256": "52a427a49bf6a843d84cc3f191c7efa231d7f0c0a1f70d33834ee923f46e49a8"
       }
+    },
+    {
+      "id": "ble_media",
+      "name": "CoreS3 BLE 藍牙多媒體遙控器",
+      "description": "M5Stack CoreS3 搭配 FACES Gamepad3 的 BLE HID 多媒體遙控器（LVGL 觸控介面，支援播放/暫停、上下曲、音量控制與靜音）。",
+      "icon": "🎮",
+      "targets": [
+        {
+          "device": "cores3",
+          "device_name": "M5Stack CoreS3",
+          "chip_family": "ESP32-S3",
+          "version": "2026.12.02-531e2a9",
+          "built_at": "2026-12-02 09:11 UTC",
+          "sd_bin": "firmware/ble_media/BleMediaRemote_CoreS3.bin",
+          "sd_filename": "BleMediaRemote_CoreS3.bin",
+          "sd_size": 1276672,
+          "sd_sha256": "d9cb3e27de0cc8f5e9392c64ffaf8e56855d139999222d3d13af176511da8a18",
+          "merged_bin": "firmware/ble_media/ble_media_cores3_merged.bin",
+          "merged_filename": "ble_media_cores3_merged.bin",
+          "merged_size": 1342208,
+          "merged_sha256": "f7f53297e2ce534b51f7d79405ef51585a8d3b1a2b55de4957ca1a79111381c4",
+          "manifest": "firmware/ble_media/manifest_ble_media_cores3.json"
+        }
+      ]
     }
   ]
 }
