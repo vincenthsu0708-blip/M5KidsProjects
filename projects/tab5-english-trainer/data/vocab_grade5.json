@@ -1,0 +1,1688 @@
+{
+  "schema_version": 1,
+  "grade": "Taiwan MOE Grade 5 (Cross-Publisher Core 160)",
+  "unit_count": 10,
+  "word_count": 160,
+  "units": [
+    {
+      "id": "u01",
+      "title_zh": "星期與時間",
+      "title_en": "Days & Time",
+      "color": "0x2563EB",
+      "words": [
+        {
+          "id": "u01_01",
+          "unit_index": 0,
+          "word": "Sunday",
+          "pos": "n.",
+          "zh": "星期日",
+          "sentence": "We go to the park on Sunday.",
+          "cloze": "We go to the park on ______.",
+          "sentence_zh": "我們星期日去公園。"
+        },
+        {
+          "id": "u01_02",
+          "unit_index": 0,
+          "word": "Monday",
+          "pos": "n.",
+          "zh": "星期一",
+          "sentence": "I have math class on Monday.",
+          "cloze": "I have math class on ______.",
+          "sentence_zh": "我星期一有數學課。"
+        },
+        {
+          "id": "u01_03",
+          "unit_index": 0,
+          "word": "Tuesday",
+          "pos": "n.",
+          "zh": "星期二",
+          "sentence": "Tuesday comes after Monday.",
+          "cloze": "______ comes after Monday.",
+          "sentence_zh": "星期二在星期一之後。"
+        },
+        {
+          "id": "u01_04",
+          "unit_index": 0,
+          "word": "Wednesday",
+          "pos": "n.",
+          "zh": "星期三",
+          "sentence": "We have art class on Wednesday.",
+          "cloze": "We have art class on ______.",
+          "sentence_zh": "我們星期三有美術課。"
+        },
+        {
+          "id": "u01_05",
+          "unit_index": 0,
+          "word": "Thursday",
+          "pos": "n.",
+          "zh": "星期四",
+          "sentence": "Is today Thursday or Friday?",
+          "cloze": "Is today ______ or Friday?",
+          "sentence_zh": "今天是星期四還是星期五？"
+        },
+        {
+          "id": "u01_06",
+          "unit_index": 0,
+          "word": "Friday",
+          "pos": "n.",
+          "zh": "星期五",
+          "sentence": "I feel happy on Friday night.",
+          "cloze": "I feel happy on ______ night.",
+          "sentence_zh": "我星期五晚上很開心。"
+        },
+        {
+          "id": "u01_07",
+          "unit_index": 0,
+          "word": "Saturday",
+          "pos": "n.",
+          "zh": "星期六",
+          "sentence": "Let's play basketball on Saturday.",
+          "cloze": "Let's play basketball on ______.",
+          "sentence_zh": "我們星期六去打籃球吧。"
+        },
+        {
+          "id": "u01_08",
+          "unit_index": 0,
+          "word": "today",
+          "pos": "n.",
+          "zh": "今天",
+          "sentence": "What day is today?",
+          "cloze": "What day is ______?",
+          "sentence_zh": "今天星期幾？"
+        },
+        {
+          "id": "u01_09",
+          "unit_index": 0,
+          "word": "tomorrow",
+          "pos": "n.",
+          "zh": "明天",
+          "sentence": "We have an English test tomorrow.",
+          "cloze": "We have an English test ______.",
+          "sentence_zh": "我們明天有英文考試。"
+        },
+        {
+          "id": "u01_10",
+          "unit_index": 0,
+          "word": "yesterday",
+          "pos": "n.",
+          "zh": "昨天",
+          "sentence": "It was sunny yesterday.",
+          "cloze": "It was sunny ______.",
+          "sentence_zh": "昨天是晴天。"
+        },
+        {
+          "id": "u01_11",
+          "unit_index": 0,
+          "word": "morning",
+          "pos": "n.",
+          "zh": "早上",
+          "sentence": "I drink milk every morning.",
+          "cloze": "I drink milk every ______.",
+          "sentence_zh": "我每天早上喝牛奶。"
+        },
+        {
+          "id": "u01_12",
+          "unit_index": 0,
+          "word": "afternoon",
+          "pos": "n.",
+          "zh": "下午",
+          "sentence": "She reads books in the afternoon.",
+          "cloze": "She reads books in the ______.",
+          "sentence_zh": "她下午看書。"
+        },
+        {
+          "id": "u01_13",
+          "unit_index": 0,
+          "word": "evening",
+          "pos": "n.",
+          "zh": "傍晚",
+          "sentence": "We eat dinner in the evening.",
+          "cloze": "We eat dinner in the ______.",
+          "sentence_zh": "我們在傍晚吃晚餐。"
+        },
+        {
+          "id": "u01_14",
+          "unit_index": 0,
+          "word": "night",
+          "pos": "n.",
+          "zh": "夜晚",
+          "sentence": "Good night and sleep well.",
+          "cloze": "Good ______ and sleep well.",
+          "sentence_zh": "晚安，祝你好夢。"
+        },
+        {
+          "id": "u01_15",
+          "unit_index": 0,
+          "word": "weekend",
+          "pos": "n.",
+          "zh": "週末",
+          "sentence": "I visit Grandma on the weekend.",
+          "cloze": "I visit Grandma on the ______.",
+          "sentence_zh": "我週末去拜訪奶奶。"
+        },
+        {
+          "id": "u01_16",
+          "unit_index": 0,
+          "word": "o'clock",
+          "pos": "adv.",
+          "zh": "……點鐘",
+          "sentence": "It is seven o'clock now.",
+          "cloze": "It is seven ______ now.",
+          "sentence_zh": "現在是七點鐘。"
+        }
+      ]
+    },
+    {
+      "id": "u02",
+      "title_zh": "學校與科目",
+      "title_en": "School & Subjects",
+      "color": "0x0D9488",
+      "words": [
+        {
+          "id": "u02_01",
+          "unit_index": 1,
+          "word": "English",
+          "pos": "n.",
+          "zh": "英文",
+          "sentence": "English is my favorite subject.",
+          "cloze": "______ is my favorite subject.",
+          "sentence_zh": "英文是我最喜歡的科目。"
+        },
+        {
+          "id": "u02_02",
+          "unit_index": 1,
+          "word": "math",
+          "pos": "n.",
+          "zh": "數學",
+          "sentence": "He is good at math.",
+          "cloze": "He is good at ______.",
+          "sentence_zh": "他很擅長數學。"
+        },
+        {
+          "id": "u02_03",
+          "unit_index": 1,
+          "word": "science",
+          "pos": "n.",
+          "zh": "自然",
+          "sentence": "We do fun tests in science class.",
+          "cloze": "We do fun tests in ______ class.",
+          "sentence_zh": "我們在自然課做有趣的實驗。"
+        },
+        {
+          "id": "u02_04",
+          "unit_index": 1,
+          "word": "art",
+          "pos": "n.",
+          "zh": "美術",
+          "sentence": "I like to draw in art class.",
+          "cloze": "I like to draw in ______ class.",
+          "sentence_zh": "我喜歡在美術課畫畫。"
+        },
+        {
+          "id": "u02_05",
+          "unit_index": 1,
+          "word": "music",
+          "pos": "n.",
+          "zh": "音樂",
+          "sentence": "We sing songs in music class.",
+          "cloze": "We sing songs in ______ class.",
+          "sentence_zh": "我們在音樂課唱歌。"
+        },
+        {
+          "id": "u02_06",
+          "unit_index": 1,
+          "word": "PE",
+          "pos": "n.",
+          "zh": "體育",
+          "sentence": "We run and jump in PE class.",
+          "cloze": "We run and jump in ______ class.",
+          "sentence_zh": "我們在體育課跑步和跳躍。"
+        },
+        {
+          "id": "u02_07",
+          "unit_index": 1,
+          "word": "Chinese",
+          "pos": "n.",
+          "zh": "國語",
+          "sentence": "We read stories in Chinese class.",
+          "cloze": "We read stories in ______ class.",
+          "sentence_zh": "我們在國語課讀故事。"
+        },
+        {
+          "id": "u02_08",
+          "unit_index": 1,
+          "word": "class",
+          "pos": "n.",
+          "zh": "課堂；班級",
+          "sentence": "Our class starts at eight.",
+          "cloze": "Our ______ starts at eight.",
+          "sentence_zh": "我們的課八點開始。"
+        },
+        {
+          "id": "u02_09",
+          "unit_index": 1,
+          "word": "homework",
+          "pos": "n.",
+          "zh": "回家作業",
+          "sentence": "Please finish your homework first.",
+          "cloze": "Please finish your ______ first.",
+          "sentence_zh": "請先完成你的回家作業。"
+        },
+        {
+          "id": "u02_10",
+          "unit_index": 1,
+          "word": "test",
+          "pos": "n.",
+          "zh": "考試",
+          "sentence": "I studied hard for the test.",
+          "cloze": "I studied hard for the ______.",
+          "sentence_zh": "我為了考試努力讀書。"
+        },
+        {
+          "id": "u02_11",
+          "unit_index": 1,
+          "word": "library",
+          "pos": "n.",
+          "zh": "圖書館",
+          "sentence": "Be quiet in the library.",
+          "cloze": "Be quiet in the ______.",
+          "sentence_zh": "在圖書館請保持安靜。"
+        },
+        {
+          "id": "u02_12",
+          "unit_index": 1,
+          "word": "gym",
+          "pos": "n.",
+          "zh": "體育館",
+          "sentence": "They play volleyball in the gym.",
+          "cloze": "They play volleyball in the ______.",
+          "sentence_zh": "他們在體育館打排球。"
+        },
+        {
+          "id": "u02_13",
+          "unit_index": 1,
+          "word": "playground",
+          "pos": "n.",
+          "zh": "操場",
+          "sentence": "Kids run on the playground.",
+          "cloze": "Kids run on the ______.",
+          "sentence_zh": "小朋友在操場上跑步。"
+        },
+        {
+          "id": "u02_14",
+          "unit_index": 1,
+          "word": "classroom",
+          "pos": "n.",
+          "zh": "教室",
+          "sentence": "Keep our classroom clean.",
+          "cloze": "Keep our ______ clean.",
+          "sentence_zh": "保持我們的教室乾淨。"
+        },
+        {
+          "id": "u02_15",
+          "unit_index": 1,
+          "word": "student",
+          "pos": "n.",
+          "zh": "學生",
+          "sentence": "She is a fifth grade student.",
+          "cloze": "She is a fifth grade ______.",
+          "sentence_zh": "她是一位五年級的學生。"
+        },
+        {
+          "id": "u02_16",
+          "unit_index": 1,
+          "word": "teacher",
+          "pos": "n.",
+          "zh": "老師",
+          "sentence": "Our teacher is very kind.",
+          "cloze": "Our ______ is very kind.",
+          "sentence_zh": "我們的老師非常親切。"
+        }
+      ]
+    },
+    {
+      "id": "u03",
+      "title_zh": "國家與旅遊",
+      "title_en": "Countries & Travel",
+      "color": "0x7C3AED",
+      "words": [
+        {
+          "id": "u03_01",
+          "unit_index": 2,
+          "word": "Taiwan",
+          "pos": "n.",
+          "zh": "台灣",
+          "sentence": "I live in Taiwan.",
+          "cloze": "I live in ______.",
+          "sentence_zh": "我住在台灣。"
+        },
+        {
+          "id": "u03_02",
+          "unit_index": 2,
+          "word": "Japan",
+          "pos": "n.",
+          "zh": "日本",
+          "sentence": "We want to visit Japan next year.",
+          "cloze": "We want to visit ______ next year.",
+          "sentence_zh": "我們明年想去日本玩。"
+        },
+        {
+          "id": "u03_03",
+          "unit_index": 2,
+          "word": "Korea",
+          "pos": "n.",
+          "zh": "韓國",
+          "sentence": "My sister likes music from Korea.",
+          "cloze": "My sister likes music from ______.",
+          "sentence_zh": "我姊姊喜歡韓國的音樂。"
+        },
+        {
+          "id": "u03_04",
+          "unit_index": 2,
+          "word": "America",
+          "pos": "n.",
+          "zh": "美國",
+          "sentence": "My uncle works in America.",
+          "cloze": "My uncle works in ______.",
+          "sentence_zh": "我叔叔在美國工作。"
+        },
+        {
+          "id": "u03_05",
+          "unit_index": 2,
+          "word": "Canada",
+          "pos": "n.",
+          "zh": "加拿大",
+          "sentence": "It snows a lot in Canada.",
+          "cloze": "It snows a lot in ______.",
+          "sentence_zh": "加拿大常下大雪。"
+        },
+        {
+          "id": "u03_06",
+          "unit_index": 2,
+          "word": "England",
+          "pos": "n.",
+          "zh": "英國",
+          "sentence": "People speak English in England.",
+          "cloze": "People speak English in ______.",
+          "sentence_zh": "英國人說英文。"
+        },
+        {
+          "id": "u03_07",
+          "unit_index": 2,
+          "word": "Australia",
+          "pos": "n.",
+          "zh": "澳洲",
+          "sentence": "Koalas live in Australia.",
+          "cloze": "Koalas live in ______.",
+          "sentence_zh": "無尾熊住在澳洲。"
+        },
+        {
+          "id": "u03_08",
+          "unit_index": 2,
+          "word": "France",
+          "pos": "n.",
+          "zh": "法國",
+          "sentence": "Paris is a famous city in France.",
+          "cloze": "Paris is a famous city in ______.",
+          "sentence_zh": "巴黎是法國著名的城市。"
+        },
+        {
+          "id": "u03_09",
+          "unit_index": 2,
+          "word": "country",
+          "pos": "n.",
+          "zh": "國家",
+          "sentence": "Which country do you want to visit?",
+          "cloze": "Which ______ do you want to visit?",
+          "sentence_zh": "你想去哪個國家玩？"
+        },
+        {
+          "id": "u03_10",
+          "unit_index": 2,
+          "word": "city",
+          "pos": "n.",
+          "zh": "城市",
+          "sentence": "Taipei is a busy city.",
+          "cloze": "Taipei is a busy ______.",
+          "sentence_zh": "台北是一座熱鬧的城市。"
+        },
+        {
+          "id": "u03_11",
+          "unit_index": 2,
+          "word": "world",
+          "pos": "n.",
+          "zh": "世界",
+          "sentence": "There are many countries in the world.",
+          "cloze": "There are many countries in the ______.",
+          "sentence_zh": "世界上有許多國家。"
+        },
+        {
+          "id": "u03_12",
+          "unit_index": 2,
+          "word": "flag",
+          "pos": "n.",
+          "zh": "國旗",
+          "sentence": "Look at the red and blue flag.",
+          "cloze": "Look at the red and blue ______.",
+          "sentence_zh": "看那面紅色和藍色的國旗。"
+        },
+        {
+          "id": "u03_13",
+          "unit_index": 2,
+          "word": "trip",
+          "pos": "n.",
+          "zh": "旅行",
+          "sentence": "Have a nice trip!",
+          "cloze": "Have a nice ______!",
+          "sentence_zh": "祝你旅途愉快！"
+        },
+        {
+          "id": "u03_14",
+          "unit_index": 2,
+          "word": "map",
+          "pos": "n.",
+          "zh": "地圖",
+          "sentence": "Let's check the map first.",
+          "cloze": "Let's check the ______ first.",
+          "sentence_zh": "我們先看一下地圖。"
+        },
+        {
+          "id": "u03_15",
+          "unit_index": 2,
+          "word": "ticket",
+          "pos": "n.",
+          "zh": "車票；門票",
+          "sentence": "Do you have your train ticket?",
+          "cloze": "Do you have your train ______?",
+          "sentence_zh": "你有帶你的火車票嗎？"
+        },
+        {
+          "id": "u03_16",
+          "unit_index": 2,
+          "word": "camera",
+          "pos": "n.",
+          "zh": "相機",
+          "sentence": "Take a photo with your camera.",
+          "cloze": "Take a photo with your ______.",
+          "sentence_zh": "用你的相機拍張照吧。"
+        }
+      ]
+    },
+    {
+      "id": "u04",
+      "title_zh": "季節與天氣",
+      "title_en": "Seasons & Weather",
+      "color": "0xEA580C",
+      "words": [
+        {
+          "id": "u04_01",
+          "unit_index": 3,
+          "word": "spring",
+          "pos": "n.",
+          "zh": "春天",
+          "sentence": "Flowers bloom in spring.",
+          "cloze": "Flowers bloom in ______.",
+          "sentence_zh": "花朵在春天盛開。"
+        },
+        {
+          "id": "u04_02",
+          "unit_index": 3,
+          "word": "summer",
+          "pos": "n.",
+          "zh": "夏天",
+          "sentence": "I love swimming in summer.",
+          "cloze": "I love swimming in ______.",
+          "sentence_zh": "我喜歡在夏天游泳。"
+        },
+        {
+          "id": "u04_03",
+          "unit_index": 3,
+          "word": "fall",
+          "pos": "n.",
+          "zh": "秋天",
+          "sentence": "The leaves turn yellow in fall.",
+          "cloze": "The leaves turn yellow in ______.",
+          "sentence_zh": "樹葉在秋天變黃。"
+        },
+        {
+          "id": "u04_04",
+          "unit_index": 3,
+          "word": "winter",
+          "pos": "n.",
+          "zh": "冬天",
+          "sentence": "It is very cold in winter.",
+          "cloze": "It is very cold in ______.",
+          "sentence_zh": "冬天非常寒冷。"
+        },
+        {
+          "id": "u04_05",
+          "unit_index": 3,
+          "word": "sunny",
+          "pos": "adj.",
+          "zh": "晴朗的",
+          "sentence": "It is a bright sunny day.",
+          "cloze": "It is a bright ______ day.",
+          "sentence_zh": "今天是陽光普照的好天氣。"
+        },
+        {
+          "id": "u04_06",
+          "unit_index": 3,
+          "word": "rainy",
+          "pos": "adj.",
+          "zh": "下雨的",
+          "sentence": "Stay inside on a rainy day.",
+          "cloze": "Stay inside on a ______ day.",
+          "sentence_zh": "下雨天待在室內吧。"
+        },
+        {
+          "id": "u04_07",
+          "unit_index": 3,
+          "word": "cloudy",
+          "pos": "adj.",
+          "zh": "多雲的",
+          "sentence": "The sky is cloudy today.",
+          "cloze": "The sky is ______ today.",
+          "sentence_zh": "今天天空多雲。"
+        },
+        {
+          "id": "u04_08",
+          "unit_index": 3,
+          "word": "windy",
+          "pos": "adj.",
+          "zh": "起風的",
+          "sentence": "It is too windy to fly a kite.",
+          "cloze": "It is too ______ to fly a kite.",
+          "sentence_zh": "風太大了不能放風箏。"
+        },
+        {
+          "id": "u04_09",
+          "unit_index": 3,
+          "word": "snowy",
+          "pos": "adj.",
+          "zh": "下雪的",
+          "sentence": "We make a snowman on snowy days.",
+          "cloze": "We make a snowman on ______ days.",
+          "sentence_zh": "我們在下雪天堆雪人。"
+        },
+        {
+          "id": "u04_10",
+          "unit_index": 3,
+          "word": "warm",
+          "pos": "adj.",
+          "zh": "溫暖的",
+          "sentence": "Spring is warm and nice.",
+          "cloze": "Spring is ______ and nice.",
+          "sentence_zh": "春天溫暖又舒適。"
+        },
+        {
+          "id": "u04_11",
+          "unit_index": 3,
+          "word": "cool",
+          "pos": "adj.",
+          "zh": "涼爽的",
+          "sentence": "The wind feels cool in fall.",
+          "cloze": "The wind feels ______ in fall.",
+          "sentence_zh": "秋天的風吹起來很涼爽。"
+        },
+        {
+          "id": "u04_12",
+          "unit_index": 3,
+          "word": "hot",
+          "pos": "adj.",
+          "zh": "炎熱的",
+          "sentence": "Summer is very hot in Taiwan.",
+          "cloze": "Summer is very ______ in Taiwan.",
+          "sentence_zh": "台灣的夏天非常炎熱。"
+        },
+        {
+          "id": "u04_13",
+          "unit_index": 3,
+          "word": "cold",
+          "pos": "adj.",
+          "zh": "寒冷的",
+          "sentence": "Put on your coat when it is cold.",
+          "cloze": "Put on your coat when it is ______.",
+          "sentence_zh": "天冷時要穿上外套。"
+        },
+        {
+          "id": "u04_14",
+          "unit_index": 3,
+          "word": "weather",
+          "pos": "n.",
+          "zh": "天氣",
+          "sentence": "How is the weather today?",
+          "cloze": "How is the ______ today?",
+          "sentence_zh": "今天的天氣如何？"
+        },
+        {
+          "id": "u04_15",
+          "unit_index": 3,
+          "word": "umbrella",
+          "pos": "n.",
+          "zh": "雨傘",
+          "sentence": "Take an umbrella with you.",
+          "cloze": "Take an ______ with you.",
+          "sentence_zh": "記得帶一把雨傘。"
+        },
+        {
+          "id": "u04_16",
+          "unit_index": 3,
+          "word": "rainbow",
+          "pos": "n.",
+          "zh": "彩虹",
+          "sentence": "Look at the rainbow after the rain.",
+          "cloze": "Look at the ______ after the rain.",
+          "sentence_zh": "看雨後的彩虹！"
+        }
+      ]
+    },
+    {
+      "id": "u05",
+      "title_zh": "作息與動作",
+      "title_en": "Daily Actions",
+      "color": "0x0284C7",
+      "words": [
+        {
+          "id": "u05_01",
+          "unit_index": 4,
+          "word": "wake up",
+          "pos": "phr.",
+          "zh": "醒來",
+          "sentence": "I wake up at six thirty.",
+          "cloze": "I ______ at six thirty.",
+          "sentence_zh": "我六點半醒來。"
+        },
+        {
+          "id": "u05_02",
+          "unit_index": 4,
+          "word": "get up",
+          "pos": "phr.",
+          "zh": "起床",
+          "sentence": "Time to get up for school!",
+          "cloze": "Time to ______ for school!",
+          "sentence_zh": "該起床上學囉！"
+        },
+        {
+          "id": "u05_03",
+          "unit_index": 4,
+          "word": "brush",
+          "pos": "v.",
+          "zh": "刷",
+          "sentence": "I brush my teeth every night.",
+          "cloze": "I ______ my teeth every night.",
+          "sentence_zh": "我每天晚上刷牙。"
+        },
+        {
+          "id": "u05_04",
+          "unit_index": 4,
+          "word": "wash",
+          "pos": "v.",
+          "zh": "洗",
+          "sentence": "Wash your hands before eating.",
+          "cloze": "______ your hands before eating.",
+          "sentence_zh": "吃飯前要洗手。"
+        },
+        {
+          "id": "u05_05",
+          "unit_index": 4,
+          "word": "study",
+          "pos": "v.",
+          "zh": "讀書；學習",
+          "sentence": "I study English after dinner.",
+          "cloze": "I ______ English after dinner.",
+          "sentence_zh": "我晚餐後讀英文。"
+        },
+        {
+          "id": "u05_06",
+          "unit_index": 4,
+          "word": "read",
+          "pos": "v.",
+          "zh": "閱讀",
+          "sentence": "I like to read comic books.",
+          "cloze": "I like to ______ comic books.",
+          "sentence_zh": "我喜歡看漫畫書。"
+        },
+        {
+          "id": "u05_07",
+          "unit_index": 4,
+          "word": "write",
+          "pos": "v.",
+          "zh": "寫",
+          "sentence": "Please write your name here.",
+          "cloze": "Please ______ your name here.",
+          "sentence_zh": "請把你的名字寫在這裡。"
+        },
+        {
+          "id": "u05_08",
+          "unit_index": 4,
+          "word": "draw",
+          "pos": "v.",
+          "zh": "畫畫",
+          "sentence": "Can you draw a cute cat?",
+          "cloze": "Can you ______ a cute cat?",
+          "sentence_zh": "你會畫一隻可愛的貓嗎？"
+        },
+        {
+          "id": "u05_09",
+          "unit_index": 4,
+          "word": "sing",
+          "pos": "v.",
+          "zh": "唱歌",
+          "sentence": "She can sing very well.",
+          "cloze": "She can ______ very well.",
+          "sentence_zh": "她唱歌非常好聽。"
+        },
+        {
+          "id": "u05_10",
+          "unit_index": 4,
+          "word": "dance",
+          "pos": "v.",
+          "zh": "跳舞",
+          "sentence": "They dance to the music.",
+          "cloze": "They ______ to the music.",
+          "sentence_zh": "他們隨著音樂跳舞。"
+        },
+        {
+          "id": "u05_11",
+          "unit_index": 4,
+          "word": "swim",
+          "pos": "v.",
+          "zh": "游泳",
+          "sentence": "We swim in the pool.",
+          "cloze": "We ______ in the pool.",
+          "sentence_zh": "我們在泳池游泳。"
+        },
+        {
+          "id": "u05_12",
+          "unit_index": 4,
+          "word": "cook",
+          "pos": "v.",
+          "zh": "煮飯",
+          "sentence": "Dad likes to cook soup.",
+          "cloze": "Dad likes to ______ soup.",
+          "sentence_zh": "爸爸喜歡煮湯。"
+        },
+        {
+          "id": "u05_13",
+          "unit_index": 4,
+          "word": "exercise",
+          "pos": "v.",
+          "zh": "運動",
+          "sentence": "We exercise every morning.",
+          "cloze": "We ______ every morning.",
+          "sentence_zh": "我們每天早上運動。"
+        },
+        {
+          "id": "u05_14",
+          "unit_index": 4,
+          "word": "play",
+          "pos": "v.",
+          "zh": "玩；演奏",
+          "sentence": "Let's play a fun game.",
+          "cloze": "Let's ______ a fun game.",
+          "sentence_zh": "我們來玩有趣的遊戲吧。"
+        },
+        {
+          "id": "u05_15",
+          "unit_index": 4,
+          "word": "listen",
+          "pos": "v.",
+          "zh": "聽",
+          "sentence": "Listen to the teacher carefully.",
+          "cloze": "______ to the teacher carefully.",
+          "sentence_zh": "專心聽老師說話。"
+        },
+        {
+          "id": "u05_16",
+          "unit_index": 4,
+          "word": "speak",
+          "pos": "v.",
+          "zh": "說",
+          "sentence": "Can you speak English?",
+          "cloze": "Can you ______ English?",
+          "sentence_zh": "你會說英文嗎？"
+        }
+      ]
+    },
+    {
+      "id": "u06",
+      "title_zh": "食物與三餐",
+      "title_en": "Food & Meals",
+      "color": "0xD97706",
+      "words": [
+        {
+          "id": "u06_01",
+          "unit_index": 5,
+          "word": "breakfast",
+          "pos": "n.",
+          "zh": "早餐",
+          "sentence": "I eat eggs for breakfast.",
+          "cloze": "I eat eggs for ______.",
+          "sentence_zh": "我早餐吃蛋。"
+        },
+        {
+          "id": "u06_02",
+          "unit_index": 5,
+          "word": "lunch",
+          "pos": "n.",
+          "zh": "午餐",
+          "sentence": "What is for lunch today?",
+          "cloze": "What is for ______ today?",
+          "sentence_zh": "今天午餐吃什麼？"
+        },
+        {
+          "id": "u06_03",
+          "unit_index": 5,
+          "word": "dinner",
+          "pos": "n.",
+          "zh": "晚餐",
+          "sentence": "My family eats dinner together.",
+          "cloze": "My family eats ______ together.",
+          "sentence_zh": "我們全家一起吃晚餐。"
+        },
+        {
+          "id": "u06_04",
+          "unit_index": 5,
+          "word": "rice",
+          "pos": "n.",
+          "zh": "米飯",
+          "sentence": "I want a bowl of rice.",
+          "cloze": "I want a bowl of ______.",
+          "sentence_zh": "我想要一碗飯。"
+        },
+        {
+          "id": "u06_05",
+          "unit_index": 5,
+          "word": "noodles",
+          "pos": "n.",
+          "zh": "麵條",
+          "sentence": "Beef noodles are delicious.",
+          "cloze": "Beef ______ are delicious.",
+          "sentence_zh": "牛肉麵很好吃。"
+        },
+        {
+          "id": "u06_06",
+          "unit_index": 5,
+          "word": "bread",
+          "pos": "n.",
+          "zh": "麵包",
+          "sentence": "She eats bread with butter.",
+          "cloze": "She eats ______ with butter.",
+          "sentence_zh": "她吃塗奶油的麵包。"
+        },
+        {
+          "id": "u06_07",
+          "unit_index": 5,
+          "word": "soup",
+          "pos": "n.",
+          "zh": "湯",
+          "sentence": "This corn soup is hot.",
+          "cloze": "This corn ______ is hot.",
+          "sentence_zh": "這碗玉米濃湯很燙。"
+        },
+        {
+          "id": "u06_08",
+          "unit_index": 5,
+          "word": "salad",
+          "pos": "n.",
+          "zh": "沙拉",
+          "sentence": "Eating salad is healthy.",
+          "cloze": "Eating ______ is healthy.",
+          "sentence_zh": "吃沙拉很健康。"
+        },
+        {
+          "id": "u06_09",
+          "unit_index": 5,
+          "word": "sandwich",
+          "pos": "n.",
+          "zh": "三明治",
+          "sentence": "I made a ham sandwich.",
+          "cloze": "I made a ham ______.",
+          "sentence_zh": "我做了一個火腿三明治。"
+        },
+        {
+          "id": "u06_10",
+          "unit_index": 5,
+          "word": "chicken",
+          "pos": "n.",
+          "zh": "雞肉",
+          "sentence": "We had fried chicken for dinner.",
+          "cloze": "We had fried ______ for dinner.",
+          "sentence_zh": "我們晚餐吃了炸雞。"
+        },
+        {
+          "id": "u06_11",
+          "unit_index": 5,
+          "word": "fish",
+          "pos": "n.",
+          "zh": "魚肉",
+          "sentence": "My cat loves to eat fish.",
+          "cloze": "My cat loves to eat ______.",
+          "sentence_zh": "我的貓喜歡吃魚。"
+        },
+        {
+          "id": "u06_12",
+          "unit_index": 5,
+          "word": "egg",
+          "pos": "n.",
+          "zh": "蛋",
+          "sentence": "He eats one egg every day.",
+          "cloze": "He eats one ______ every day.",
+          "sentence_zh": "他每天吃一顆蛋。"
+        },
+        {
+          "id": "u06_13",
+          "unit_index": 5,
+          "word": "fruit",
+          "pos": "n.",
+          "zh": "水果",
+          "sentence": "Taiwan has sweet fruit.",
+          "cloze": "Taiwan has sweet ______.",
+          "sentence_zh": "台灣有很甜的水果。"
+        },
+        {
+          "id": "u06_14",
+          "unit_index": 5,
+          "word": "vegetable",
+          "pos": "n.",
+          "zh": "蔬菜",
+          "sentence": "Eat more green vegetable.",
+          "cloze": "Eat more green ______.",
+          "sentence_zh": "多吃綠色蔬菜。"
+        },
+        {
+          "id": "u06_15",
+          "unit_index": 5,
+          "word": "juice",
+          "pos": "n.",
+          "zh": "果汁",
+          "sentence": "May I have some orange juice?",
+          "cloze": "May I have some orange ______?",
+          "sentence_zh": "我可以喝一點柳橙汁嗎？"
+        },
+        {
+          "id": "u06_16",
+          "unit_index": 5,
+          "word": "milk",
+          "pos": "n.",
+          "zh": "牛奶",
+          "sentence": "Drink milk to grow tall.",
+          "cloze": "Drink ______ to grow tall.",
+          "sentence_zh": "喝牛奶長高高。"
+        }
+      ]
+    },
+    {
+      "id": "u07",
+      "title_zh": "地點與社區",
+      "title_en": "Places & Town",
+      "color": "0x16A34A",
+      "words": [
+        {
+          "id": "u07_01",
+          "unit_index": 6,
+          "word": "school",
+          "pos": "n.",
+          "zh": "學校",
+          "sentence": "I walk to school with my friend.",
+          "cloze": "I walk to ______ with my friend.",
+          "sentence_zh": "我和朋友走路去學校。"
+        },
+        {
+          "id": "u07_02",
+          "unit_index": 6,
+          "word": "home",
+          "pos": "n.",
+          "zh": "家",
+          "sentence": "Let's go home now.",
+          "cloze": "Let's go ______ now.",
+          "sentence_zh": "我們現在回家吧。"
+        },
+        {
+          "id": "u07_03",
+          "unit_index": 6,
+          "word": "park",
+          "pos": "n.",
+          "zh": "公園",
+          "sentence": "We ride bikes in the park.",
+          "cloze": "We ride bikes in the ______.",
+          "sentence_zh": "我們在公園騎腳踏車。"
+        },
+        {
+          "id": "u07_04",
+          "unit_index": 6,
+          "word": "zoo",
+          "pos": "n.",
+          "zh": "動物園",
+          "sentence": "We saw lions at the zoo.",
+          "cloze": "We saw lions at the ______.",
+          "sentence_zh": "我們在動物園看到獅子。"
+        },
+        {
+          "id": "u07_05",
+          "unit_index": 6,
+          "word": "hospital",
+          "pos": "n.",
+          "zh": "醫院",
+          "sentence": "Doctors work in a hospital.",
+          "cloze": "Doctors work in a ______.",
+          "sentence_zh": "醫生在醫院工作。"
+        },
+        {
+          "id": "u07_06",
+          "unit_index": 6,
+          "word": "bank",
+          "pos": "n.",
+          "zh": "銀行",
+          "sentence": "Mom goes to the bank.",
+          "cloze": "Mom goes to the ______.",
+          "sentence_zh": "媽媽去銀行辦事。"
+        },
+        {
+          "id": "u07_07",
+          "unit_index": 6,
+          "word": "post office",
+          "pos": "n.",
+          "zh": "郵局",
+          "sentence": "Send this letter at the post office.",
+          "cloze": "Send this letter at the ______.",
+          "sentence_zh": "去郵局寄這封信。"
+        },
+        {
+          "id": "u07_08",
+          "unit_index": 6,
+          "word": "supermarket",
+          "pos": "n.",
+          "zh": "超市",
+          "sentence": "We buy milk at the supermarket.",
+          "cloze": "We buy milk at the ______.",
+          "sentence_zh": "我們在超市買牛奶。"
+        },
+        {
+          "id": "u07_09",
+          "unit_index": 6,
+          "word": "restaurant",
+          "pos": "n.",
+          "zh": "餐廳",
+          "sentence": "This restaurant has great pasta.",
+          "cloze": "This ______ has great pasta.",
+          "sentence_zh": "這家餐廳的義大利麵很棒。"
+        },
+        {
+          "id": "u07_10",
+          "unit_index": 6,
+          "word": "bookstore",
+          "pos": "n.",
+          "zh": "書店",
+          "sentence": "I bought a storybook at the bookstore.",
+          "cloze": "I bought a storybook at the ______.",
+          "sentence_zh": "我在書店買了一本故事書。"
+        },
+        {
+          "id": "u07_11",
+          "unit_index": 6,
+          "word": "museum",
+          "pos": "n.",
+          "zh": "博物館",
+          "sentence": "We saw dinosaur bones at the museum.",
+          "cloze": "We saw dinosaur bones at the ______.",
+          "sentence_zh": "我們在博物館看到恐龍骨頭。"
+        },
+        {
+          "id": "u07_12",
+          "unit_index": 6,
+          "word": "station",
+          "pos": "n.",
+          "zh": "車站",
+          "sentence": "Meet me at the train station.",
+          "cloze": "Meet me at the train ______.",
+          "sentence_zh": "在火車站和我碰面。"
+        },
+        {
+          "id": "u07_13",
+          "unit_index": 6,
+          "word": "movie theater",
+          "pos": "n.",
+          "zh": "電影院",
+          "sentence": "We watch cartoons at the movie theater.",
+          "cloze": "We watch cartoons at the ______.",
+          "sentence_zh": "我們在電影院看卡通。"
+        },
+        {
+          "id": "u07_14",
+          "unit_index": 6,
+          "word": "beach",
+          "pos": "n.",
+          "zh": "海灘",
+          "sentence": "Kids build sandcastles on the beach.",
+          "cloze": "Kids build sandcastles on the ______.",
+          "sentence_zh": "小朋友在海灘堆沙堡。"
+        },
+        {
+          "id": "u07_15",
+          "unit_index": 6,
+          "word": "mountain",
+          "pos": "n.",
+          "zh": "山",
+          "sentence": "Let's climb the mountain this Sunday.",
+          "cloze": "Let's climb the ______ this Sunday.",
+          "sentence_zh": "這週日我們去爬山吧。"
+        },
+        {
+          "id": "u07_16",
+          "unit_index": 6,
+          "word": "street",
+          "pos": "n.",
+          "zh": "街道",
+          "sentence": "Look both ways before crossing the street.",
+          "cloze": "Look both ways before crossing the ______.",
+          "sentence_zh": "過馬路前要看左右兩邊。"
+        }
+      ]
+    },
+    {
+      "id": "u08",
+      "title_zh": "交通與方向",
+      "title_en": "Transport & Way",
+      "color": "0x4F46E5",
+      "words": [
+        {
+          "id": "u08_01",
+          "unit_index": 7,
+          "word": "bus",
+          "pos": "n.",
+          "zh": "公車",
+          "sentence": "I take the bus to school.",
+          "cloze": "I take the ______ to school.",
+          "sentence_zh": "我搭公車去上學。"
+        },
+        {
+          "id": "u08_02",
+          "unit_index": 7,
+          "word": "car",
+          "pos": "n.",
+          "zh": "汽車",
+          "sentence": "Dad drives his car to work.",
+          "cloze": "Dad drives his ______ to work.",
+          "sentence_zh": "爸爸開車去上班。"
+        },
+        {
+          "id": "u08_03",
+          "unit_index": 7,
+          "word": "bike",
+          "pos": "n.",
+          "zh": "腳踏車",
+          "sentence": "Can you ride a bike?",
+          "cloze": "Can you ride a ______?",
+          "sentence_zh": "你會騎腳踏車嗎？"
+        },
+        {
+          "id": "u08_04",
+          "unit_index": 7,
+          "word": "scooter",
+          "pos": "n.",
+          "zh": "機車",
+          "sentence": "Wear a helmet on a scooter.",
+          "cloze": "Wear a helmet on a ______.",
+          "sentence_zh": "騎機車要戴安全帽。"
+        },
+        {
+          "id": "u08_05",
+          "unit_index": 7,
+          "word": "MRT",
+          "pos": "n.",
+          "zh": "捷運",
+          "sentence": "The MRT is fast and clean.",
+          "cloze": "The ______ is fast and clean.",
+          "sentence_zh": "捷運又快又乾淨。"
+        },
+        {
+          "id": "u08_06",
+          "unit_index": 7,
+          "word": "train",
+          "pos": "n.",
+          "zh": "火車",
+          "sentence": "We take the train to Tainan.",
+          "cloze": "We take the ______ to Tainan.",
+          "sentence_zh": "我們搭火車去台南。"
+        },
+        {
+          "id": "u08_07",
+          "unit_index": 7,
+          "word": "plane",
+          "pos": "n.",
+          "zh": "飛機",
+          "sentence": "The plane flies high in the sky.",
+          "cloze": "The ______ flies high in the sky.",
+          "sentence_zh": "飛機在高空中飛翔。"
+        },
+        {
+          "id": "u08_08",
+          "unit_index": 7,
+          "word": "boat",
+          "pos": "n.",
+          "zh": "小船",
+          "sentence": "We row a boat on the lake.",
+          "cloze": "We row a ______ on the lake.",
+          "sentence_zh": "我們在湖上划船。"
+        },
+        {
+          "id": "u08_09",
+          "unit_index": 7,
+          "word": "taxi",
+          "pos": "n.",
+          "zh": "計程車",
+          "sentence": "Let's take a taxi home.",
+          "cloze": "Let's take a ______ home.",
+          "sentence_zh": "我們搭計程車回家吧。"
+        },
+        {
+          "id": "u08_10",
+          "unit_index": 7,
+          "word": "on foot",
+          "pos": "phr.",
+          "zh": "走路",
+          "sentence": "She goes to the park on foot.",
+          "cloze": "She goes to the park ______.",
+          "sentence_zh": "她走路去公園。"
+        },
+        {
+          "id": "u08_11",
+          "unit_index": 7,
+          "word": "left",
+          "pos": "n.",
+          "zh": "左邊",
+          "sentence": "Turn left at the corner.",
+          "cloze": "Turn ______ at the corner.",
+          "sentence_zh": "在轉角向左轉。"
+        },
+        {
+          "id": "u08_12",
+          "unit_index": 7,
+          "word": "right",
+          "pos": "n.",
+          "zh": "右邊",
+          "sentence": "The bookstore is on your right.",
+          "cloze": "The bookstore is on your ______.",
+          "sentence_zh": "書店在你的右邊。"
+        },
+        {
+          "id": "u08_13",
+          "unit_index": 7,
+          "word": "straight",
+          "pos": "adv.",
+          "zh": "直走",
+          "sentence": "Go straight for two blocks.",
+          "cloze": "Go ______ for two blocks.",
+          "sentence_zh": "直走兩個街口。"
+        },
+        {
+          "id": "u08_14",
+          "unit_index": 7,
+          "word": "turn",
+          "pos": "v.",
+          "zh": "轉彎",
+          "sentence": "Turn right after the bank.",
+          "cloze": "______ right after the bank.",
+          "sentence_zh": "過了銀行向右轉。"
+        },
+        {
+          "id": "u08_15",
+          "unit_index": 7,
+          "word": "near",
+          "pos": "prep.",
+          "zh": "在……附近",
+          "sentence": "My school is near my home.",
+          "cloze": "My school is ______ my home.",
+          "sentence_zh": "我的學校在我家附近。"
+        },
+        {
+          "id": "u08_16",
+          "unit_index": 7,
+          "word": "far",
+          "pos": "adj.",
+          "zh": "遠的",
+          "sentence": "The zoo is far from here.",
+          "cloze": "The zoo is ______ from here.",
+          "sentence_zh": "動物園離這裡很遠。"
+        }
+      ]
+    },
+    {
+      "id": "u09",
+      "title_zh": "情緒與健康",
+      "title_en": "Feelings & Health",
+      "color": "0xE11D48",
+      "words": [
+        {
+          "id": "u09_01",
+          "unit_index": 8,
+          "word": "happy",
+          "pos": "adj.",
+          "zh": "開心的",
+          "sentence": "I am so happy today!",
+          "cloze": "I am so ______ today!",
+          "sentence_zh": "我今天好開心！"
+        },
+        {
+          "id": "u09_02",
+          "unit_index": 8,
+          "word": "sad",
+          "pos": "adj.",
+          "zh": "難過的",
+          "sentence": "Don't be sad, I am here.",
+          "cloze": "Don't be ______, I am here.",
+          "sentence_zh": "別難過，我在這裡。"
+        },
+        {
+          "id": "u09_03",
+          "unit_index": 8,
+          "word": "angry",
+          "pos": "adj.",
+          "zh": "生氣的",
+          "sentence": "Take a deep breath when you feel angry.",
+          "cloze": "Take a deep breath when you feel ______.",
+          "sentence_zh": "生氣時深呼吸一下。"
+        },
+        {
+          "id": "u09_04",
+          "unit_index": 8,
+          "word": "tired",
+          "pos": "adj.",
+          "zh": "累的",
+          "sentence": "I am tired after running.",
+          "cloze": "I am ______ after running.",
+          "sentence_zh": "跑完步我好累。"
+        },
+        {
+          "id": "u09_05",
+          "unit_index": 8,
+          "word": "excited",
+          "pos": "adj.",
+          "zh": "興奮的",
+          "sentence": "We are excited about the trip.",
+          "cloze": "We are ______ about the trip.",
+          "sentence_zh": "我們對這趟旅行很興奮。"
+        },
+        {
+          "id": "u09_06",
+          "unit_index": 8,
+          "word": "nervous",
+          "pos": "adj.",
+          "zh": "緊張的",
+          "sentence": "He feels nervous before the test.",
+          "cloze": "He feels ______ before the test.",
+          "sentence_zh": "他考試前覺得很緊張。"
+        },
+        {
+          "id": "u09_07",
+          "unit_index": 8,
+          "word": "hungry",
+          "pos": "adj.",
+          "zh": "餓的",
+          "sentence": "I am hungry, let's eat!",
+          "cloze": "I am ______, let's eat!",
+          "sentence_zh": "我餓了，我們吃飯吧！"
+        },
+        {
+          "id": "u09_08",
+          "unit_index": 8,
+          "word": "thirsty",
+          "pos": "adj.",
+          "zh": "口渴的",
+          "sentence": "Drink water when you are thirsty.",
+          "cloze": "Drink water when you are ______.",
+          "sentence_zh": "口渴的時候要喝水。"
+        },
+        {
+          "id": "u09_09",
+          "unit_index": 8,
+          "word": "sick",
+          "pos": "adj.",
+          "zh": "生病的",
+          "sentence": "She is sick and stays in bed.",
+          "cloze": "She is ______ and stays in bed.",
+          "sentence_zh": "她生病了，待在床上休息。"
+        },
+        {
+          "id": "u09_10",
+          "unit_index": 8,
+          "word": "headache",
+          "pos": "n.",
+          "zh": "頭痛",
+          "sentence": "I have a bad headache.",
+          "cloze": "I have a bad ______.",
+          "sentence_zh": "我頭痛得很厲害。"
+        },
+        {
+          "id": "u09_11",
+          "unit_index": 8,
+          "word": "fever",
+          "pos": "n.",
+          "zh": "發燒",
+          "sentence": "He has a high fever today.",
+          "cloze": "He has a high ______ today.",
+          "sentence_zh": "他今天發高燒。"
+        },
+        {
+          "id": "u09_12",
+          "unit_index": 8,
+          "word": "cough",
+          "pos": "n.",
+          "zh": "咳嗽",
+          "sentence": "Cover your mouth when you cough.",
+          "cloze": "Cover your mouth when you ______.",
+          "sentence_zh": "咳嗽時要遮住嘴巴。"
+        },
+        {
+          "id": "u09_13",
+          "unit_index": 8,
+          "word": "toothache",
+          "pos": "n.",
+          "zh": "牙痛",
+          "sentence": "Brush well or you get a toothache.",
+          "cloze": "Brush well or you get a ______.",
+          "sentence_zh": "好好刷牙不然會牙痛。"
+        },
+        {
+          "id": "u09_14",
+          "unit_index": 8,
+          "word": "stomachache",
+          "pos": "n.",
+          "zh": "肚子痛",
+          "sentence": "Too much candy gives you a stomachache.",
+          "cloze": "Too much candy gives you a ______.",
+          "sentence_zh": "吃太多糖果會肚子痛。"
+        },
+        {
+          "id": "u09_15",
+          "unit_index": 8,
+          "word": "rest",
+          "pos": "v.",
+          "zh": "休息",
+          "sentence": "You should rest at home.",
+          "cloze": "You should ______ at home.",
+          "sentence_zh": "你應該在家休息。"
+        },
+        {
+          "id": "u09_16",
+          "unit_index": 8,
+          "word": "medicine",
+          "pos": "n.",
+          "zh": "藥",
+          "sentence": "Take your medicine after meals.",
+          "cloze": "Take your ______ after meals.",
+          "sentence_zh": "飯後要記得吃藥。"
+        }
+      ]
+    },
+    {
+      "id": "u10",
+      "title_zh": "職業與衣物",
+      "title_en": "Jobs & Clothes",
+      "color": "0x0891B2",
+      "words": [
+        {
+          "id": "u10_01",
+          "unit_index": 9,
+          "word": "doctor",
+          "pos": "n.",
+          "zh": "醫生",
+          "sentence": "The doctor helps sick people.",
+          "cloze": "The ______ helps sick people.",
+          "sentence_zh": "醫生幫助生病的人。"
+        },
+        {
+          "id": "u10_02",
+          "unit_index": 9,
+          "word": "nurse",
+          "pos": "n.",
+          "zh": "護理師",
+          "sentence": "The nurse is very gentle.",
+          "cloze": "The ______ is very gentle.",
+          "sentence_zh": "護理師非常溫柔。"
+        },
+        {
+          "id": "u10_03",
+          "unit_index": 9,
+          "word": "police officer",
+          "pos": "n.",
+          "zh": "警察",
+          "sentence": "The police officer keeps us safe.",
+          "cloze": "The ______ keeps us safe.",
+          "sentence_zh": "警察保護我們的安全。"
+        },
+        {
+          "id": "u10_04",
+          "unit_index": 9,
+          "word": "firefighter",
+          "pos": "n.",
+          "zh": "消防員",
+          "sentence": "A firefighter is very brave.",
+          "cloze": "A ______ is very brave.",
+          "sentence_zh": "消防員非常勇敢。"
+        },
+        {
+          "id": "u10_05",
+          "unit_index": 9,
+          "word": "farmer",
+          "pos": "n.",
+          "zh": "農夫",
+          "sentence": "The farmer grows fresh rice.",
+          "cloze": "The ______ grows fresh rice.",
+          "sentence_zh": "農夫種植新鮮的稻米。"
+        },
+        {
+          "id": "u10_06",
+          "unit_index": 9,
+          "word": "chef",
+          "pos": "n.",
+          "zh": "廚師",
+          "sentence": "The chef cooks yummy food.",
+          "cloze": "The ______ cooks yummy food.",
+          "sentence_zh": "廚師煮美味的食物。"
+        },
+        {
+          "id": "u10_07",
+          "unit_index": 9,
+          "word": "driver",
+          "pos": "n.",
+          "zh": "司機",
+          "sentence": "Say thank you to the bus driver.",
+          "cloze": "Say thank you to the bus ______.",
+          "sentence_zh": "對公車司機說謝謝。"
+        },
+        {
+          "id": "u10_08",
+          "unit_index": 9,
+          "word": "singer",
+          "pos": "n.",
+          "zh": "歌手",
+          "sentence": "She wants to be a singer.",
+          "cloze": "She wants to be a ______.",
+          "sentence_zh": "她想成為一名歌手。"
+        },
+        {
+          "id": "u10_09",
+          "unit_index": 9,
+          "word": "shirt",
+          "pos": "n.",
+          "zh": "襯衫",
+          "sentence": "He wears a clean white shirt.",
+          "cloze": "He wears a clean white ______.",
+          "sentence_zh": "他穿著乾淨的白襯衫。"
+        },
+        {
+          "id": "u10_10",
+          "unit_index": 9,
+          "word": "jacket",
+          "pos": "n.",
+          "zh": "外套",
+          "sentence": "Put on your blue jacket.",
+          "cloze": "Put on your blue ______.",
+          "sentence_zh": "穿上你的藍色外套。"
+        },
+        {
+          "id": "u10_11",
+          "unit_index": 9,
+          "word": "sweater",
+          "pos": "n.",
+          "zh": "毛衣",
+          "sentence": "This red sweater is very warm.",
+          "cloze": "This red ______ is very warm.",
+          "sentence_zh": "這件紅毛衣很保暖。"
+        },
+        {
+          "id": "u10_12",
+          "unit_index": 9,
+          "word": "dress",
+          "pos": "n.",
+          "zh": "洋裝",
+          "sentence": "She wears a pretty pink dress.",
+          "cloze": "She wears a pretty pink ______.",
+          "sentence_zh": "她穿著漂亮的粉紅洋裝。"
+        },
+        {
+          "id": "u10_13",
+          "unit_index": 9,
+          "word": "pants",
+          "pos": "n.",
+          "zh": "長褲",
+          "sentence": "My school pants are dark blue.",
+          "cloze": "My school ______ are dark blue.",
+          "sentence_zh": "我的學校長褲是深藍色的。"
+        },
+        {
+          "id": "u10_14",
+          "unit_index": 9,
+          "word": "shorts",
+          "pos": "n.",
+          "zh": "短褲",
+          "sentence": "I wear shorts in summer.",
+          "cloze": "I wear ______ in summer.",
+          "sentence_zh": "我夏天穿短褲。"
+        },
+        {
+          "id": "u10_15",
+          "unit_index": 9,
+          "word": "shoes",
+          "pos": "n.",
+          "zh": "鞋子",
+          "sentence": "Tie your shoes before running.",
+          "cloze": "Tie your ______ before running.",
+          "sentence_zh": "跑步前要綁好鞋帶。"
+        },
+        {
+          "id": "u10_16",
+          "unit_index": 9,
+          "word": "socks",
+          "pos": "n.",
+          "zh": "襪子",
+          "sentence": "Where are my white socks?",
+          "cloze": "Where are my white ______?",
+          "sentence_zh": "我的白襪子在哪裡？"
+        }
+      ]
+    }
+  ]
+}

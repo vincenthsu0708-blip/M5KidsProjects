@@ -718,6 +718,18 @@
           `;
         }).join("");
 
+        const sdPackHtml = app.sd_pack ? `
+          <div style="margin-top:14px;padding:14px 16px;border-radius:14px;background:#ecfeff;border:1px solid #a5f3fc;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
+            <div>
+              <div style="font-weight:700;color:#155e75;font-size:0.95rem;">🔊 ${app.sd_pack.label}（${formatBytes(app.sd_pack.size)}）</div>
+              <div style="font-size:0.84rem;color:#0e7490;margin-top:2px;">${app.sd_pack.hint}</div>
+            </div>
+            <a class="btn btn-sd" style="flex:0 0 auto;" href="./${app.sd_pack.path}" download="${app.sd_pack.filename}">
+              📦 下載語音包 (.zip)
+            </a>
+          </div>
+        ` : "";
+
         card.innerHTML = `
           <div class="app-header">
             <div class="app-icon">${app.icon || "🧩"}</div>
@@ -727,6 +739,7 @@
             </div>
           </div>
           <div class="targets-grid">${targetsHtml}</div>
+          ${sdPackHtml}
         `;
         appListEl.appendChild(card);
       }
