@@ -18,7 +18,7 @@
 | 專案資料夾 | 名稱 | 支援裝置 | 說明 |
 |---|---|---|---|
 | `projects/cores3-intercom` | 親子視訊對講機 (Intercom) | CoreS3 + Tab5 | 雙向 PTT 語音＋即時影像對講機，支援 SoftAP 直連與區網 Wi-Fi |
-| *(規劃中)* `projects/kids-english-trainer` | 國小英文單字練習 | CoreS3 + Tab5 | 互動單字卡、發音與趣味測驗 |
+| `projects/tab5-english-trainer` | 國小五年級英文單字樂園 | Tab5 | 教育部 108 課綱小五 160 字、離線真人標準/慢速發音、例句填空與 Duolingo 風闖關測驗 |
 
 ---
 

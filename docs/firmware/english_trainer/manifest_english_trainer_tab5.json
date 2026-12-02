@@ -1,0 +1,17 @@
+{
+  "name": "國小五年級英文單字樂園 - M5Stack Tab5",
+  "version": "2026.12.02-3cb6dd5",
+  "new_install_prompt_erase": true,
+  "new_install_improv_wait_time": 0,
+  "builds": [
+    {
+      "chipFamily": "ESP32-P4",
+      "parts": [
+        {
+          "path": "english_trainer_tab5_merged.bin",
+          "offset": 0
+        }
+      ]
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 {
-  "updated_at": "2026-12-02 06:24 UTC",
-  "version": "2026.12.02-dev",
+  "updated_at": "2026-12-02 07:31 UTC",
+  "version": "2026.12.02-3cb6dd5",
   "apps": [
     {
       "id": "intercom",
@@ -41,6 +41,38 @@
           "manifest": "firmware/intercom/manifest_intercom_tab5.json"
         }
       ]
+    },
+    {
+      "id": "english_trainer",
+      "name": "國小五年級英文單字樂園",
+      "description": "對齊教育部 108 課綱小五 160 核心單字（10 主題）：仿 Duolingo 單字卡複習、標準/0.75x慢速真人發音、聽音選字、中英配對、例句選詞與字母拼字填空。",
+      "icon": "📚",
+      "targets": [
+        {
+          "device": "tab5",
+          "device_name": "M5Stack Tab5",
+          "chip_family": "ESP32-P4",
+          "version": "2026.12.02-3cb6dd5",
+          "built_at": "2026-12-02 07:31 UTC",
+          "sd_bin": "firmware/english_trainer/EnglishTrainer_Tab5.bin",
+          "sd_filename": "EnglishTrainer_Tab5.bin",
+          "sd_size": 1933152,
+          "sd_sha256": "1012483e5b6b6b91cac915e5022090fc0ee0c3c0fd2f65d8c87fd883283b25de",
+          "merged_bin": "firmware/english_trainer/english_trainer_tab5_merged.bin",
+          "merged_filename": "english_trainer_tab5_merged.bin",
+          "merged_size": 1998688,
+          "merged_sha256": "956a09b272f3a43b910e393d6652a06ba6b35fb147479e711a1dcc9f71d3e0c4",
+          "manifest": "firmware/english_trainer/manifest_english_trainer_tab5.json"
+        }
+      ],
+      "sd_pack": {
+        "path": "firmware/english_trainer/english_trainer_sd_pack.zip",
+        "filename": "english_trainer_sd_pack.zip",
+        "label": "下載 SD 卡離線語音包 (483 組真人發音 WAV)",
+        "hint": "解壓縮後將 english_trainer 資料夾放到 microSD 卡根目錄即可離線發音",
+        "size": 12474899,
+        "sha256": "52a427a49bf6a843d84cc3f191c7efa231d7f0c0a1f70d33834ee923f46e49a8"
+      }
     }
   ]
 }

@@ -48,6 +48,27 @@ APPS = [
             },
         ],
     },
+    {
+        "id": "english_trainer",
+        "name": "國小五年級英文單字樂園",
+        "description": "對齊教育部 108 課綱小五 160 核心單字（10 主題）：仿 Duolingo 單字卡複習、標準/0.75x慢速真人發音、聽音選字、中英配對、例句選詞與字母拼字填空。",
+        "icon": "📚",
+        "sd_pack": {
+            "filename": "english_trainer_sd_pack.zip",
+            "label": "下載 SD 卡離線語音包 (483 組真人發音 WAV)",
+            "hint": "解壓縮後將 english_trainer 資料夾放到 microSD 卡根目錄即可離線發音",
+        },
+        "targets": [
+            {
+                "device": "tab5",
+                "device_name": "M5Stack Tab5",
+                "chip_family": "ESP32-P4",
+                "project_dir": "projects/tab5-english-trainer",
+                "env": "tab5",
+                "sd_filename": "EnglishTrainer_Tab5.bin",
+            },
+        ],
+    },
 ]
 
 
@@ -187,15 +208,26 @@ def build_and_export(selected_apps: set[str] | None, skip_build: bool) -> None:
             )
             print(f"[export] {app_id}/{device}: SD={sd_filename} ({dst_app_bin.stat().st_size:,} B), Merged={merged_filename} ({dst_merged_bin.stat().st_size:,} B)")
 
-        catalog_apps.append(
-            {
-                "id": app_id,
-                "name": app["name"],
-                "description": app["description"],
-                "icon": app["icon"],
-                "targets": exported_targets,
-            }
-        )
+        app_entry = {
+            "id": app_id,
+            "name": app["name"],
+            "description": app["description"],
+            "icon": app["icon"],
+            "targets": exported_targets,
+        }
+        if "sd_pack" in app:
+            pack_cfg = app["sd_pack"]
+            pack_path = app_out_dir / pack_cfg["filename"]
+            if pack_path.exists():
+                app_entry["sd_pack"] = {
+                    "path": f"firmware/{app_id}/{pack_cfg['filename']}",
+                    "filename": pack_cfg["filename"],
+                    "label": pack_cfg["label"],
+                    "hint": pack_cfg["hint"],
+                    "size": pack_path.stat().st_size,
+                    "sha256": sha256_file(pack_path),
+                }
+        catalog_apps.append(app_entry)
 
     catalog_data = {
         "updated_at": now_iso,
