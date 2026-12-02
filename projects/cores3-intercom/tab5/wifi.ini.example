@@ -1,0 +1,21 @@
+; Optional configuration for Tab5 Intercom.
+; No wifi.ini is needed for Direct SoftAP mode: by default Tab5 connects directly
+; to CoreS3's "CoreS3-Intercom" SoftAP (password: intercom1234, peer IP: 192.168.4.1).
+;
+; To add Home LAN Wi-Fi later, copy this file to wifi.ini (ignored by Git) and fill in:
+[wifi]
+ssid = YOUR_HOME_WIFI_NAME
+password = YOUR_HOME_WIFI_PASSWORD
+
+; Optional Phase 4A network & identity overrides (defaults shown below):
+; [intercom]
+; ; Set default_profile = lan to boot into Home LAN Wi-Fi instead of Direct SoftAP
+; default_profile = ap
+; device_id = tab5
+; peer_id = cores3
+; ; CoreS3's LAN IP when both devices are on your Home LAN router
+; lan_peer_ip = 192.168.1.50
+; ; Direct SoftAP settings (must match CoreS3)
+; softap_ssid = CoreS3-Intercom
+; softap_password = intercom1234
+; softap_peer_ip = 192.168.4.1

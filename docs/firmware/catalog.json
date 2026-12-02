@@ -1,0 +1,46 @@
+{
+  "updated_at": "2026-12-02 06:24 UTC",
+  "version": "2026.12.02-dev",
+  "apps": [
+    {
+      "id": "intercom",
+      "name": "親子視訊對講機 (Intercom)",
+      "description": "CoreS3 與 Tab5 雙向 PTT 語音＋即時視訊對講機，支援 SoftAP 直連與區網 Wi-Fi。",
+      "icon": "📞",
+      "targets": [
+        {
+          "device": "cores3",
+          "device_name": "M5Stack CoreS3",
+          "chip_family": "ESP32-S3",
+          "version": "2026.12.02-dev",
+          "built_at": "2026-12-02 06:24 UTC",
+          "sd_bin": "firmware/intercom/Intercom_CoreS3.bin",
+          "sd_filename": "Intercom_CoreS3.bin",
+          "sd_size": 1951888,
+          "sd_sha256": "b472a91608cf76735e26765d497ac9c212da6d9dfac9a1993d3334b287196969",
+          "merged_bin": "firmware/intercom/intercom_cores3_merged.bin",
+          "merged_filename": "intercom_cores3_merged.bin",
+          "merged_size": 2017424,
+          "merged_sha256": "e74c89710b14dbfea99e52a722511983f5f4be51ad24bcd238fc0bc2443fb11f",
+          "manifest": "firmware/intercom/manifest_intercom_cores3.json"
+        },
+        {
+          "device": "tab5",
+          "device_name": "M5Stack Tab5",
+          "chip_family": "ESP32-P4",
+          "version": "2026.12.02-dev",
+          "built_at": "2026-12-02 06:24 UTC",
+          "sd_bin": "firmware/intercom/Intercom_Tab5.bin",
+          "sd_filename": "Intercom_Tab5.bin",
+          "sd_size": 2264016,
+          "sd_sha256": "51dc1f289f0425a771e0d4161d29b6f319b10f3b1a78166d27540b72021abdc7",
+          "merged_bin": "firmware/intercom/intercom_tab5_merged.bin",
+          "merged_filename": "intercom_tab5_merged.bin",
+          "merged_size": 2329552,
+          "merged_sha256": "f1ee041f7033462c267e0b0f1b27466654345f6c06f84444ccd516027a3f3465",
+          "manifest": "firmware/intercom/manifest_intercom_tab5.json"
+        }
+      ]
+    }
+  ]
+}

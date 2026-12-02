@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>M5KidsProjects — M5Launcher 韌體中心 & Chrome 網頁燒錄器</title>
+  <script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
+  <style>
+    :root {
+      --bg: #f6f8fc;
+      --card: #ffffff;
+      --ink: #172033;
+      --muted: #5a667d;
+      --line: #e2e8f2;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --accent: #0ea5a4;
+      --accent-soft: #e6f8f7;
+      --warn-bg: #fff7ed;
+      --warn-border: #fdba74;
+      --warn-ink: #9a3412;
+      --code-bg: #0f172a;
+      --code-ink: #e2e8f0;
+      --radius: 16px;
+      --shadow: 0 10px 28px rgba(15, 23, 42, 0.06);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.6;
+    }
+
+    header {
+      background: linear-gradient(135deg, #1d4ed8 0%, #0ea5a4 100%);
+      color: #fff;
+      padding: 36px 20px 44px;
+    }
+
+    .container {
+      max-width: 1060px;
+      margin: 0 auto;
+    }
+
+    .hero-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.6rem, 3vw, 2.2rem);
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      margin: 10px 0 0;
+      opacity: 0.94;
+      max-width: 720px;
+      font-size: 0.98rem;
+    }
+
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .badge {
+      background: rgba(255, 255, 255, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      color: #fff;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 600;
+    }
+
+    .repo-link {
+      color: #fff;
+      text-decoration: none;
+      background: rgba(15, 23, 42, 0.25);
+      border: 1px solid rgba(255, 255, 255, 0.32);
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+    .repo-link:hover { background: rgba(15, 23, 42, 0.4); }
+
+    main {
+      padding: 0 20px 60px;
+      margin-top: -22px;
+    }
+
+    .guide-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .guide-card {
+      background: var(--card);
+      border-radius: var(--radius);
+      border: 1px solid var(--line);
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .guide-card.sd {
+      border-top: 4px solid var(--accent);
+    }
+
+    .guide-card.usb {
+      border-top: 4px solid var(--primary);
+    }
+
+    .guide-card h2 {
+      margin: 0 0 8px;
+      font-size: 1.05rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .guide-card p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .warn-box {
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      color: var(--warn-ink);
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-size: 0.9rem;
+      margin-bottom: 26px;
+    }
+
+    .section-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 28px 0 14px;
+    }
+
+    .section-title h2 {
+      margin: 0;
+      font-size: 1.28rem;
+    }
+
+    .meta-muted {
+      color: var(--muted);
+      font-size: 0.86rem;
+    }
+
+    .app-card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 22px;
+      box-shadow: var(--shadow);
+      margin-bottom: 20px;
+    }
+
+    .app-header {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .app-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      background: var(--accent-soft);
+      display: grid;
+      place-items: center;
+      font-size: 1.6rem;
+      flex-shrink: 0;
+    }
+
+    .app-header h3 {
+      margin: 0;
+      font-size: 1.2rem;
+    }
+
+    .app-header p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 0.93rem;
+    }
+
+    .targets-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 16px;
+    }
+
+    .target-box {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 16px;
+      background: #fbfcfe;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .target-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .target-name {
+      font-weight: 700;
+      font-size: 1.03rem;
+    }
+
+    .chip-pill {
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: #e0e7ff;
+      color: #3730a3;
+    }
+
+    .chip-pill.p4 {
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    .file-meta {
+      font-size: 0.83rem;
+      color: var(--muted);
+      display: grid;
+      gap: 3px;
+    }
+
+    .file-meta code {
+      background: #eef2f7;
+      padding: 1px 5px;
+      border-radius: 5px;
+      color: #334155;
+      font-size: 0.8rem;
+    }
+
+    .action-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn:active { transform: translateY(1px); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .btn-sd {
+      background: var(--accent);
+      color: #fff;
+      flex: 1;
+    }
+    .btn-sd:hover { background: #0d9488; }
+
+    .btn-outline {
+      background: #fff;
+      border-color: #cbd5e1;
+      color: var(--ink);
+    }
+    .btn-outline:hover { background: #f1f5f9; }
+
+    .btn-usb {
+      background: var(--primary);
+      color: #fff;
+    }
+    .btn-usb:hover { background: var(--primary-hover); }
+
+    .btn-danger {
+      background: #dc2626;
+      color: #fff;
+    }
+    .btn-danger:hover { background: #b91c1c; }
+
+    esp-web-install-button {
+      display: inline-block;
+    }
+
+    .usb-divider {
+      border-top: 1px dashed var(--line);
+      padding-top: 10px;
+      margin-top: 2px;
+    }
+
+    .usb-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 7px;
+      display: block;
+    }
+
+    /* esptool-js panel */
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 22px;
+      box-shadow: var(--shadow);
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin: 14px 0 16px;
+    }
+
+    label.field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    select, input[type="text"], input[type="file"] {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      font-size: 0.88rem;
+      color: var(--ink);
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+
+    .progress-wrap {
+      width: 100%;
+      height: 12px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 14px 0 8px;
+    }
+
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--primary), var(--accent));
+      transition: width 0.15s ease;
+    }
+
+    .status-line {
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    pre.terminal {
+      margin: 0;
+      background: var(--code-bg);
+      color: var(--code-ink);
+      border-radius: 12px;
+      padding: 14px;
+      height: 230px;
+      overflow: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.8rem;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .fallback-links {
+      margin-top: 14px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .fallback-links a {
+      color: var(--primary);
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .fallback-links a:hover { text-decoration: underline; }
+
+    .toast {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 99;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container">
+      <div class="hero-top">
+        <div>
+          <h1>M5KidsProjects 韌體中心</h1>
+          <p class="subtitle">
+            給小孩用的 M5Stack <strong>CoreS3</strong> 與 <strong>Tab5</strong> 專屬程式庫：支援 <strong>M5Launcher SD 卡快速切換</strong>，也能透過 <strong>Chrome / Edge Web Serial</strong> 直接 USB 燒錄。
+          </p>
+          <div class="badge-row">
+            <span class="badge">M5Stack CoreS3 (ESP32-S3)</span>
+            <span class="badge">M5Stack Tab5 (ESP32-P4)</span>
+            <span class="badge">M5Launcher SD / OTA</span>
+            <span class="badge">ESP Web Tools + esptool-js</span>
+          </div>
+        </div>
+        <a class="repo-link" href="https://github.com/vincenthsu0708-blip/M5KidsProjects" target="_blank" rel="noopener">
+          GitHub 倉庫 ↗
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="guide-grid">
+      <div class="guide-card sd">
+        <h2>💾 方式一：M5Launcher SD 卡（日常最推薦）</h2>
+        <p>
+          點選各專案的「<strong>下載 M5Launcher 專用 .bin</strong>」，將檔案複製到 microSD 卡後插回 CoreS3 / Tab5，即可在 M5Launcher 螢幕選單自由切換對講機、英文單字練習等多個程式，免接電腦線！
+        </p>
+      </div>
+      <div class="guide-card usb">
+        <h2>⚡ 方式二：Chrome USB 網頁燒錄（Web Serial）</h2>
+        <p>
+          使用桌面版 <strong>Chrome / Edge</strong> 連接 USB-C 線，可直接點「<strong>ESP Web Tools 一鍵燒錄</strong>」或使用下方「<strong>內建 esptool-js 燒錄工具</strong>」偵測 COM Port 並將 <code>0x0</code> 整合韌體寫入裝置。
+        </p>
+      </div>
+    </section>
+
+    <div class="warn-box">
+      ⚠️ <strong>保留 M5Launcher 提醒：</strong>
+      你的 CoreS3 與 Tab5 目前皆已安裝 M5Launcher。<strong>方式一（下載純 App <code>.bin</code> 放 SD 卡）不會覆蓋 M5Launcher</strong>；
+      若使用<strong>方式二（USB 燒錄 <code>0x0</code> 合併檔）</strong>則會直接覆寫整顆 Flash（包含 M5Launcher），請確認需求再執行 USB 燒錄。
+    </div>
+
+    <div class="section-title">
+      <h2>📦 可用兒童專案韌體</h2>
+      <span id="catalogUpdated" class="meta-muted">載入清單中...</span>
+    </div>
+
+    <div id="appList"></div>
+
+    <div class="section-title">
+      <h2>🛠️ 進階：內建 esptool-js Web Serial 燒錄工具</h2>
+      <span id="webSerialBadge" class="meta-muted">偵測瀏覽器 Web Serial 支援...</span>
+    </div>
+
+    <section class="panel" id="esptoolPanel">
+      <p class="meta-muted" style="margin-top:0;">
+        直接採用 Espressif 官方最新版 <code>esptool-js</code>（支援 ESP32-S3 與 ESP32-P4），可燒錄上方專案的合併檔，或自行挑選本機電腦上的任何 <code>.bin</code> 檔（例如備份或測試中的韌體）。
+      </p>
+
+      <div class="form-grid">
+        <label class="field">
+          1. 選擇雲端預設韌體（或改用右側本機檔案）
+          <select id="presetSelect">
+            <option value="">-- 請選擇雲端韌體 --</option>
+          </select>
+        </label>
+
+        <label class="field">
+          或上傳本機 .bin 檔案（優先於雲端選項）
+          <input id="localBinInput" type="file" accept=".bin" />
+        </label>
+
+        <label class="field">
+          燒錄起始位址 (Hex)
+          <input id="flashAddrInput" type="text" value="0x0" placeholder="例如 0x0 或 0x10000" />
+        </label>
+
+        <label class="field">
+          序列埠速率 (Baudrate)
+          <select id="baudSelect">
+            <option value="115200">115200（最相容）</option>
+            <option value="460800" selected>460800（推薦）</option>
+            <option value="921600">921600（高速）</option>
+            <option value="1500000">1500000（Tab5 高速）</option>
+          </select>
+        </label>
+      </div>
+
+      <label class="checkbox-row">
+        <input id="eraseAllCheck" type="checkbox" />
+        燒錄前清空整顆 Flash（Erase All，會清除原本資料與 M5Launcher）
+      </label>
+
+      <div class="btn-row">
+        <button id="connectBtn" class="btn btn-usb">🔌 連接 USB 裝置 (選 COM Port)</button>
+        <button id="flashBtn" class="btn btn-sd" disabled>🚀 開始寫入韌體</button>
+        <button id="disconnectBtn" class="btn btn-outline" disabled>中斷連線</button>
+        <button id="clearLogBtn" class="btn btn-outline">清除日誌</button>
+      </div>
+
+      <div class="progress-wrap">
+        <div id="progressBar" class="progress-bar"></div>
+      </div>
+      <div class="status-line">
+        <span id="flashStatus">尚未連接裝置。請先用 USB-C 接上 CoreS3 或 Tab5。</span>
+        <span id="progressText">0%</span>
+      </div>
+
+      <pre id="terminal" class="terminal">[M5KidsProjects] esptool-js 就緒。請使用 Chrome / Edge 桌面版開啟本頁。\n</pre>
+
+      <div class="fallback-links">
+        其他備援網頁工具：
+        <a href="https://espressif.github.io/esptool-js/" target="_blank" rel="noopener">Espressif 官方 esptool-js ↗</a>
+        ・
+        <a href="https://esptool.spacehuhn.com/" target="_blank" rel="noopener">Spacehuhn ESP Web Tool ↗</a>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script type="module">
+    const appListEl = document.getElementById("appList");
+    const catalogUpdatedEl = document.getElementById("catalogUpdated");
+    const presetSelectEl = document.getElementById("presetSelect");
+    const localBinInput = document.getElementById("localBinInput");
+    const flashAddrInput = document.getElementById("flashAddrInput");
+    const baudSelect = document.getElementById("baudSelect");
+    const eraseAllCheck = document.getElementById("eraseAllCheck");
+    const connectBtn = document.getElementById("connectBtn");
+    const flashBtn = document.getElementById("flashBtn");
+    const disconnectBtn = document.getElementById("disconnectBtn");
+    const clearLogBtn = document.getElementById("clearLogBtn");
+    const progressBar = document.getElementById("progressBar");
+    const progressText = document.getElementById("progressText");
+    const flashStatus = document.getElementById("flashStatus");
+    const terminalEl = document.getElementById("terminal");
+    const webSerialBadge = document.getElementById("webSerialBadge");
+    const toastEl = document.getElementById("toast");
+
+    let esptoolLib = null;
+    let serialPort = null;
+    let transport = null;
+    let esploader = null;
+    let connectedChip = "";
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      setTimeout(() => toastEl.classList.remove("show"), 2600);
+    }
+
+    function logLine(text) {
+      terminalEl.textContent += text + "\n";
+      terminalEl.scrollTop = terminalEl.scrollHeight;
+    }
+
+    function logRaw(text) {
+      terminalEl.textContent += text;
+      terminalEl.scrollTop = terminalEl.scrollHeight;
+    }
+
+    function formatBytes(bytes) {
+      if (!Number.isFinite(bytes)) return "-";
+      if (bytes >= 1048576) return (bytes / 1048576).toFixed(2) + " MB";
+      return (bytes / 1024).toFixed(1) + " KB";
+    }
+
+    function bytesToBinaryString(uint8) {
+      const chunkSize = 0x8000;
+      const parts = [];
+      for (let i = 0; i < uint8.length; i += chunkSize) {
+        parts.push(String.fromCharCode.apply(null, uint8.subarray(i, i + chunkSize)));
+      }
+      return parts.join("");
+    }
+
+    const espTerminal = {
+      clean() { terminalEl.textContent = ""; },
+      writeLine(data) { logLine(String(data)); },
+      write(data) { logRaw(String(data)); },
+    };
+
+    if ("serial" in navigator) {
+      webSerialBadge.textContent = "✅ 瀏覽器支援 Web Serial API";
+    } else {
+      webSerialBadge.textContent = "❌ 目前瀏覽器不支援 Web Serial（請改用桌面版 Chrome / Edge）";
+      connectBtn.disabled = true;
+    }
+
+    async function loadCatalog() {
+      try {
+        const res = await fetch("./firmware/catalog.json?t=" + Date.now());
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const catalog = await res.json();
+        catalogUpdatedEl.textContent = `最新建置：${catalog.updated_at || "-"}（版本 ${catalog.version || "-"}）`;
+        renderApps(catalog.apps || []);
+      } catch (err) {
+        catalogUpdatedEl.textContent = "尚無已發佈韌體";
+        appListEl.innerHTML = `<div class="app-card"><p class="meta-muted">讀取 <code>firmware/catalog.json</code> 失敗：${err.message}</p></div>`;
+      }
+    }
+
+    function renderApps(apps) {
+      appListEl.innerHTML = "";
+      presetSelectEl.innerHTML = `<option value="">-- 請選擇雲端韌體 --</option>`;
+
+      for (const app of apps) {
+        const card = document.createElement("article");
+        card.className = "app-card";
+
+        const targetsHtml = (app.targets || []).map((t) => {
+          const absSdUrl = new URL(t.sd_bin, window.location.href).href;
+          const isP4 = (t.chip_family || "").includes("P4");
+          const shaShort = (t.sd_sha256 || "").slice(0, 10);
+
+          // Add preset options to esptool-js dropdown
+          const optMerged = document.createElement("option");
+          optMerged.value = JSON.stringify({ url: t.merged_bin, addr: "0x0", label: `${app.name} / ${t.device_name} (0x0 完整合併檔)` });
+          optMerged.textContent = `[完整 0x0] ${app.name} — ${t.device_name} (${t.chip_family})`;
+          presetSelectEl.appendChild(optMerged);
+
+          const optApp = document.createElement("option");
+          optApp.value = JSON.stringify({ url: t.sd_bin, addr: "0x10000", label: `${app.name} / ${t.device_name} (0x10000 純 App)` });
+          optApp.textContent = `[App 0x10000] ${app.name} — ${t.device_name} (僅更新 App 分區)`;
+          presetSelectEl.appendChild(optApp);
+
+          return `
+            <div class="target-box">
+              <div class="target-head">
+                <span class="target-name">${t.device_name}</span>
+                <span class="chip-pill ${isP4 ? "p4" : ""}">${t.chip_family}</span>
+              </div>
+              <div class="file-meta">
+                <div>M5Launcher SD 檔：<code>${t.sd_filename}</code>（${formatBytes(t.sd_size)}）</div>
+                <div>版本：<code>${t.version}</code> ・ SHA256：<code>${shaShort}</code></div>
+              </div>
+              <div class="action-group">
+                <div class="btn-row">
+                  <a class="btn btn-sd" href="./${t.sd_bin}" download="${t.sd_filename}">
+                    📥 下載 M5Launcher SD 檔
+                  </a>
+                  <button class="btn btn-outline copy-url-btn" data-url="${absSdUrl}">
+                    📋 複製 OTA 網址
+                  </button>
+                </div>
+                <div class="usb-divider">
+                  <span class="usb-label">或透過 USB 直接燒錄（0x0 合併檔 ${formatBytes(t.merged_size)}，會覆蓋 M5Launcher）：</span>
+                  <div class="btn-row">
+                    <esp-web-install-button manifest="./${t.manifest}">
+                      <button slot="activate" class="btn btn-usb">⚡ ESP Web Tools 燒錄</button>
+                      <span slot="unsupported" class="meta-muted">請用 Chrome/Edge</span>
+                    </esp-web-install-button>
+                    <button class="btn btn-outline pick-esptool-btn" data-url="${t.merged_bin}" data-addr="0x0">
+                      🛠️ 用 esptool-js 燒錄
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join("");
+
+        card.innerHTML = `
+          <div class="app-header">
+            <div class="app-icon">${app.icon || "🧩"}</div>
+            <div>
+              <h3>${app.name}</h3>
+              <p>${app.description || ""}</p>
+            </div>
+          </div>
+          <div class="targets-grid">${targetsHtml}</div>
+        `;
+        appListEl.appendChild(card);
+      }
+
+      document.querySelectorAll(".copy-url-btn").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          try {
+            await navigator.clipboard.writeText(btn.dataset.url);
+            showToast("已複製 M5Launcher OTA 網址！");
+          } catch {
+            showToast("複製失敗，請手動右鍵複製下載連結");
+          }
+        });
+      });
+
+      document.querySelectorAll(".pick-esptool-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const targetUrl = btn.dataset.url;
+          for (const opt of presetSelectEl.options) {
+            if (opt.value && JSON.parse(opt.value).url === targetUrl) {
+              presetSelectEl.value = opt.value;
+              break;
+            }
+          }
+          localBinInput.value = "";
+          flashAddrInput.value = btn.dataset.addr || "0x0";
+          document.getElementById("esptoolPanel").scrollIntoView({ behavior: "smooth" });
+          showToast("已於下方 esptool-js 載入此韌體，請按「連接 USB 裝置」");
+        });
+      });
+    }
+
+    presetSelectEl.addEventListener("change", () => {
+      if (!presetSelectEl.value) return;
+      const item = JSON.parse(presetSelectEl.value);
+      flashAddrInput.value = item.addr || "0x0";
+      localBinInput.value = "";
+    });
+
+    async function ensureEsptool() {
+      if (!esptoolLib) {
+        logLine("[esptool-js] 正在從 unpkg 載入最新 esptool-js...");
+        esptoolLib = await import("https://unpkg.com/esptool-js/bundle.js");
+      }
+      return esptoolLib;
+    }
+
+    connectBtn.addEventListener("click", async () => {
+      try {
+        connectBtn.disabled = true;
+        flashStatus.textContent = "等待選擇 COM Port 並與晶片握手...";
+        const { ESPLoader, Transport } = await ensureEsptool();
+
+        serialPort = await navigator.serial.requestPort({});
+        transport = new Transport(serialPort, true);
+        const baudrate = Number(baudSelect.value) || 460800;
+
+        esploader = new ESPLoader({
+          transport,
+          baudrate,
+          terminal: espTerminal,
+        });
+
+        connectedChip = await esploader.main();
+        flashStatus.textContent = `✅ 已連線：${connectedChip}（Baud ${baudrate}）`;
+        flashBtn.disabled = false;
+        disconnectBtn.disabled = false;
+        showToast(`已連線至 ${connectedChip}`);
+      } catch (err) {
+        logLine(`[錯誤] 連線失敗：${err.message || err}`);
+        flashStatus.textContent = `❌ 連線失敗：${err.message || err}`;
+        await cleanupConnection();
+      }
+    });
+
+    flashBtn.addEventListener("click", async () => {
+      if (!esploader) return;
+
+      const addrStr = flashAddrInput.value.trim();
+      const address = Number.parseInt(addrStr, 16);
+      if (!Number.isFinite(address) || address < 0) {
+        showToast("起始位址格式錯誤，請輸入如 0x0 或 0x10000");
+        return;
+      }
+
+      if (address === 0 || eraseAllCheck.checked) {
+        const ok = window.confirm(
+          "提醒：寫入位址 0x0（或勾選清空 Flash）將會覆蓋裝置原有的 M5Launcher。\n\n若要保留 M5Launcher，請改用上方「下載 M5Launcher SD 檔」。確定要繼續 USB 燒錄嗎？"
+        );
+        if (!ok) return;
+      }
+
+      try {
+        flashBtn.disabled = true;
+        disconnectBtn.disabled = true;
+        progressBar.style.width = "0%";
+        progressText.textContent = "0%";
+
+        let bytes;
+        let label = "";
+
+        if (localBinInput.files && localBinInput.files.length > 0) {
+          const f = localBinInput.files[0];
+          label = `本機檔案 ${f.name}`;
+          bytes = new Uint8Array(await f.arrayBuffer());
+        } else if (presetSelectEl.value) {
+          const item = JSON.parse(presetSelectEl.value);
+          label = item.label;
+          flashStatus.textContent = `正在下載 ${item.url}...`;
+          logLine(`[下載] 取得 ${item.url} ...`);
+          const res = await fetch("./" + item.url + "?t=" + Date.now());
+          if (!res.ok) throw new Error(`下載失敗 HTTP ${res.status}`);
+          bytes = new Uint8Array(await res.arrayBuffer());
+        } else {
+          showToast("請先選擇雲端韌體或上傳本機 .bin 檔案");
+          flashBtn.disabled = false;
+          disconnectBtn.disabled = false;
+          return;
+        }
+
+        logLine(`[燒錄] 目標：${label}（${formatBytes(bytes.length)}）-> 0x${address.toString(16)}`);
+        flashStatus.textContent = `正在寫入 ${label}...`;
+
+        const binaryData = bytesToBinaryString(bytes);
+        await esploader.writeFlash({
+          fileArray: [{ data: binaryData, address }],
+          flashSize: "keep",
+          flashMode: "keep",
+          flashFreq: "keep",
+          eraseAll: eraseAllCheck.checked,
+          compress: true,
+          reportProgress: (_fileIndex, written, total) => {
+            const pct = total > 0 ? Math.min(100, Math.round((written / total) * 100)) : 0;
+            progressBar.style.width = pct + "%";
+            progressText.textContent = `${pct}% (${formatBytes(written)} / ${formatBytes(total)})`;
+          },
+        });
+
+        try {
+          if (typeof esploader.after === "function") {
+            await esploader.after("hard_reset");
+          }
+        } catch (resetErr) {
+          logLine(`[提示] 自動重啟回覆：${resetErr.message || resetErr}（請手動按一下 Reset 鍵）`);
+        }
+
+        progressBar.style.width = "100%";
+        progressText.textContent = "100% 完成";
+        flashStatus.textContent = `🎉 燒錄完成！裝置已重啟（若未重啟請按裝置 Reset 鍵）。`;
+        logLine("[完成] 韌體寫入成功！");
+        showToast("燒錄完成！");
+      } catch (err) {
+        logLine(`[錯誤] 燒錄失敗：${err.message || err}`);
+        flashStatus.textContent = `❌ 燒錄失敗：${err.message || err}`;
+      } finally {
+        flashBtn.disabled = !esploader;
+        disconnectBtn.disabled = !esploader;
+      }
+    });
+
+    async function cleanupConnection() {
+      try {
+        if (transport) await transport.disconnect();
+      } catch {}
+      transport = null;
+      esploader = null;
+      serialPort = null;
+      connectedChip = "";
+      connectBtn.disabled = !("serial" in navigator);
+      flashBtn.disabled = true;
+      disconnectBtn.disabled = true;
+    }
+
+    disconnectBtn.addEventListener("click", async () => {
+      await cleanupConnection();
+      flashStatus.textContent = "已中斷 USB 連線。";
+      logLine("[連線] 已中斷序列埠連線。");
+    });
+
+    clearLogBtn.addEventListener("click", () => {
+      terminalEl.textContent = "";
+    });
+
+    loadCatalog();
+  </script>
+</body>
+</html>

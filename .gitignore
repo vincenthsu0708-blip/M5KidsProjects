@@ -1,0 +1,9 @@
+**/.pio/
+**/.vscode/c_cpp_properties.json
+**/wifi_secrets.h
+**/secrets.ini
+**/*.local.ini
+**/wifi.ini
+__pycache__/
+*.pyc
+.DS_Store

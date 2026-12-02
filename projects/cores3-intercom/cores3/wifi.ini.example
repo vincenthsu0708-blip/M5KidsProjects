@@ -1,0 +1,11 @@
+[wifi]
+ssid = YOUR_WIFI_NAME
+password = YOUR_WIFI_PASSWORD
+
+; Optional Phase 3 settings (defaults shown below):
+; [intercom]
+; device_id = cores3
+; peer_id = tab5
+; peer_ip = 192.168.1.50
+; softap_ssid = CoreS3-Intercom
+; softap_password = intercom1234
