@@ -69,6 +69,22 @@ APPS = [
             },
         ],
     },
+    {
+        "id": "ble_media",
+        "name": "CoreS3 BLE 藍牙多媒體遙控器",
+        "description": "M5Stack CoreS3 搭配 FACES Gamepad3 的 BLE HID 多媒體遙控器（LVGL 觸控介面，支援播放/暫停、上下曲、音量控制與靜音）。",
+        "icon": "🎮",
+        "targets": [
+            {
+                "device": "cores3",
+                "device_name": "M5Stack CoreS3",
+                "chip_family": "ESP32-S3",
+                "project_dir": "projects/cores3-ble-media",
+                "env": "m5stack-cores3",
+                "sd_filename": "BleMediaRemote_CoreS3.bin",
+            },
+        ],
+    },
 ]
 
 

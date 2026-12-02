@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CoreS3 BLE Media Remote — 工程知識手冊</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --surface: #161b22;
+      --surface-2: #1e2631;
+      --border: #30363d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #38bdf8;
+      --green: #3fb950;
+      --amber: #d29922;
+      --red: #f85149;
+      --purple: #a78bfa;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 28px 18px 60px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI", "Microsoft JhengHei", system-ui, sans-serif;
+      line-height: 1.65;
+    }
+    .container { max-width: 1020px; margin: 0 auto; }
+    h1, h2, h3 { margin-top: 0; color: #f8fafc; }
+    h1 { font-size: 1.85rem; margin-bottom: 8px; }
+    h2 {
+      font-size: 1.25rem;
+      margin-top: 28px;
+      margin-bottom: 12px;
+      padding-left: 10px;
+      border-left: 4px solid var(--accent);
+    }
+    h3 { font-size: 1.05rem; margin-top: 16px; margin-bottom: 8px; color: #bae6fd; }
+    p, li { color: var(--text); }
+    code {
+      background: #212834;
+      color: #7dd3fc;
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 0.9em;
+    }
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 18px;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      border: 1px solid transparent;
+    }
+    .badge-ok { background: rgba(63,185,80,0.16); color: #7ee787; border-color: rgba(63,185,80,0.4); }
+    .badge-warn { background: rgba(210,153,34,0.16); color: #f2cc60; border-color: rgba(210,153,34,0.4); }
+    .badge-info { background: rgba(56,189,248,0.14); color: #7dd3fc; border-color: rgba(56,189,248,0.4); }
+    .badge-purple { background: rgba(167,139,250,0.16); color: #c4b5fd; border-color: rgba(167,139,250,0.4); }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+      margin-bottom: 16px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+    }
+    .mini-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 12px 0;
+      font-size: 0.93rem;
+      background: var(--surface);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 9px 11px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      background: #1f2937;
+      color: #f1f5f9;
+      font-weight: 600;
+    }
+    tr:nth-child(even) td { background: rgba(255,255,255,0.02); }
+    .svg-wrap {
+      background: #0b1017;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      overflow-x: auto;
+    }
+    details {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin-top: 10px;
+    }
+    summary {
+      cursor: pointer;
+      font-weight: 600;
+      color: #7dd3fc;
+    }
+    .note {
+      border-left: 3px solid var(--amber);
+      background: rgba(210,153,34,0.08);
+      padding: 10px 14px;
+      border-radius: 0 8px 8px 0;
+      margin: 10px 0;
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <h1>CoreS3 + FACES Bottom3 BLE 媒體遙控器 — 工程知識手冊</h1>
+  <div class="meta-row">
+    <span><strong>最後更新</strong>：2026-11-30</span>
+    <span class="badge badge-ok">PlatformIO 編譯通過</span>
+    <span class="badge badge-info">NimBLE-Arduino 2.5.2</span>
+    <span class="badge badge-purple">LVGL 9.6.0</span>
+    <span class="badge badge-warn">待實機 S24+ / FiiO R7 驗證</span>
+  </div>
+
+  <!-- 開頭必要欄位 -->
+  <div class="card">
+    <h3>專案目標與目的</h3>
+    <ul>
+      <li><strong>專案目標</strong>：使用 <strong>M5Stack CoreS3 + FACES Bottom3 Gamepad</strong>，透過標準 <strong>BLE HID Consumer Control</strong> 無線控制 Android 裝置（先行以 <strong>Samsung S24+</strong> 驗證，正式目標為 <strong>FiiO R7 Android 模式</strong>）上的 Apple Music 音量與播放。</li>
+      <li><strong>核心目的</strong>：達成<strong>免 Root、免安裝手機端 App</strong> 的低延遲實體盲操體驗，同時不影響 FiiO R7 本地 Hi-Res 音訊輸出與手機虛擬鍵盤輸入。</li>
+    </ul>
+
+    <h3>當前任務範圍</h3>
+    <ul>
+      <li><strong>目標</strong>：完成 <strong>Now Playing 通用媒體遙控器介面</strong>（深酒紅漸層、左側唱片舞台與 5 段動態律動條、切歌滑動過場、合併 <code>▶ / ❚❚</code> 動態切換主鍵＋長按 0.6s 本機圖示同步、放大設定齒輪與緊貼電池充電圖示、整合設定頁 <code>PHONE/R7</code> 預設 <code>R7</code>・<code>+1/+3/+5</code> 跳格・觸控數字鍵盤校準音量・亮度微調）。</li>
+      <li><strong>範圍</strong>：FACES Gamepad (<code>0x08</code>) 非阻塞 I2C 讀取、NimBLE 2.x 純 Consumer Control (<code>0x0C</code>) 佇列發送、LVGL 9.2.2 雙模介面與設定彈窗。</li>
+      <li><strong>不處理事項（Next Step 規劃）</strong>：Wi-Fi 雙向同步（MacroDroid HTTP <code>/state</code> + <code>/meta</code> + 真實音量 ＋ 官方 116×116 Apple iTunes 專輯封面 ＋ mDNS <code>cores3-media.local</code>）及 3D 動畫／中文字型列為下一階段實作；不開啟鍵盤 Page <code>0x07</code>；不修改本倉庫其他子專案。</li>
+    </ul>
+  </div>
+
+  <h2>支援平台與應用程式（不只限 Apple Music）</h2>
+  <p>本機送出的是國際標準 <strong>BLE HID Consumer Control（Usage Page <code>0x0C</code>）</strong> 通用多媒體控制碼，相當於無線鍵盤或藍牙耳機的媒體控制鍵，<strong>不綁定 Apple Music，也不限手機使用</strong>：</p>
+  <table>
+    <thead>
+      <tr>
+        <th style="width:20%;">連線主機 / 系統</th>
+        <th style="width:26%;">可控制的 App / 軟體</th>
+        <th style="width:18%;">建議速度模式</th>
+        <th>配對與使用注意</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Android 手機／平板</strong><br>（如 Samsung S24+）</td>
+        <td>Apple Music、Spotify、YouTube Music、KKBOX、YouTube、Netflix、Podcasts</td>
+        <td><code>PHONE</code>（15 級）</td>
+        <td>在「設定 → 藍牙」配對 <code>CoreS3-Media</code>；純 <code>0x0C</code> 協定不會隱藏螢幕虛擬鍵盤。</td>
+      </tr>
+      <tr>
+        <td><strong>Hi-Fi 播放器</strong><br>（如 FiiO R7 / Walkman）</td>
+        <td>Apple Music、Tidal、Qobuz、Roon ARC、FiiO Music、本地播放器</td>
+        <td><code>R7</code>（120 級）</td>
+        <td>R7 須在 <strong>Android 模式</strong>，且輸出切至 <code>PO</code> 或 <code>PRE OUT</code>（純 <code>LO</code> 固定電平預設不吃音量鍵）。</td>
+      </tr>
+      <tr>
+        <td><strong>Windows 10 / 11 電腦</strong></td>
+        <td>Spotify、Apple Music、YouTube (Chrome/Edge)、VLC、foobar2000、系統音量</td>
+        <td><code>R7</code>（50 階連發較順）</td>
+        <td>藍牙「新增裝置」配對即插即用，螢幕鎖定時也能切歌與調系統總音量。</td>
+      </tr>
+      <tr>
+        <td><strong>macOS / iPadOS / iPhone</strong></td>
+        <td>Apple Music、Spotify、QuickTime、Safari 影音、系統主音量</td>
+        <td><code>PHONE</code>（16 格）</td>
+        <td>標準藍牙 HID 支援；iOS 預設「音量／播放／切歌／靜音」皆直接對應生效。</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>硬體外觀與操作圖解（CoreS3 + FACES Gamepad 完整說明）</h2>
+  <div class="svg-wrap">
+    <svg viewBox="0 0 920 560" width="100%" height="auto" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="M5Stack CoreS3 and FACES Bottom3 Gamepad Hardware Guide">
+      <defs>
+        <linearGradient id="amBg" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#2c0a18" />
+          <stop offset="100%" stop-color="#0e0d14" />
+        </linearGradient>
+        <linearGradient id="albumGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#fa243c" />
+          <stop offset="100%" stop-color="#4c1d4f" />
+        </linearGradient>
+        <marker id="dotBlue" markerWidth="6" markerHeight="6" refX="3" refY="3">
+          <circle cx="3" cy="3" r="2.5" fill="#38bdf8" />
+        </marker>
+        <marker id="dotRose" markerWidth="6" markerHeight="6" refX="3" refY="3">
+          <circle cx="3" cy="3" r="2.5" fill="#fb7185" />
+        </marker>
+        <marker id="dotAmber" markerWidth="6" markerHeight="6" refX="3" refY="3">
+          <circle cx="3" cy="3" r="2.5" fill="#fbbf24" />
+        </marker>
+      </defs>
+
+      <!-- Title inside SVG -->
+      <text x="460" y="16" fill="#94a3b8" font-size="12" text-anchor="middle">M5Stack CoreS3（上層觸控螢幕）＋ FACES Bottom3 Gamepad（下層實體按鍵）一機雙模操作圖解</text>
+
+      <!-- ================= CENTER HARDWARE ================= -->
+      <!-- Upper: CoreS3 Chassis -->
+      <rect x="310" y="28" width="300" height="232" rx="16" fill="#1e2430" stroke="#475569" stroke-width="2" />
+      <rect x="322" y="40" width="276" height="208" rx="10" fill="#090d14" stroke="#334155" stroke-width="1" />
+      <!-- Screen Area (320x240 scaled to 264x198) -->
+      <rect x="328" y="45" width="264" height="198" rx="6" fill="url(#amBg)" />
+
+      <!-- Top Bar inside Screen -->
+      <rect x="334" y="50" width="44" height="16" rx="8" fill="#ffffff" fill-opacity="0.12" />
+      <circle cx="342" cy="58" r="3" fill="#4ade80" />
+      <text x="348" y="61.5" fill="#86efac" font-size="8.5" font-weight="bold">BLE</text>
+
+      <rect x="382" y="50" width="38" height="16" rx="8" fill="#ffffff" fill-opacity="0.12" />
+      <text x="401" y="61.5" fill="#38bdf8" font-size="8.5" font-weight="bold" text-anchor="middle">GP</text>
+
+      <circle cx="490" cy="58" r="11" fill="#ffffff" fill-opacity="0.14" stroke="#ffffff" stroke-opacity="0.3" stroke-width="1" />
+      <text x="490" y="62.5" fill="#f8fafc" font-size="12" text-anchor="middle">⚙</text>
+
+      <!-- Battery + Lightning tightly aligned -->
+      <text x="515" y="61.5" fill="#4ade80" font-size="9" font-weight="bold">⚡</text>
+      <rect x="526" y="53" width="20" height="10" rx="2" fill="#ffffff" fill-opacity="0.1" stroke="#86efac" stroke-width="1" />
+      <rect x="528" y="55" width="14" height="6" rx="1" fill="#4ade80" />
+      <rect x="546" y="55.5" width="2" height="5" rx="0.5" fill="#86efac" />
+      <text x="551" y="61.5" fill="#86efac" font-size="8.5">85%</text>
+
+      <!-- Left Album Stage inside Screen -->
+      <rect x="338" y="76" width="94" height="94" rx="12" fill="url(#albumGrad)" stroke="#ffffff" stroke-opacity="0.25" stroke-width="1" />
+      <circle cx="385" cy="113" r="26" fill="#000000" fill-opacity="0.15" stroke="#ffffff" stroke-opacity="0.2" stroke-width="1" />
+      <circle cx="385" cy="113" r="14" fill="#111827" fill-opacity="0.55" stroke="#ffffff" stroke-opacity="0.3" stroke-width="1" />
+      <text x="385" y="117" fill="#ffffff" font-size="12" text-anchor="middle">♫</text>
+      <!-- 5 Eq Bars -->
+      <rect x="357" y="150" width="6" height="13" rx="2" fill="#ffffff" fill-opacity="0.85" />
+      <rect x="368" y="143" width="6" height="20" rx="2" fill="#ffffff" fill-opacity="0.85" />
+      <rect x="379" y="139" width="6" height="24" rx="2" fill="#ffffff" fill-opacity="0.85" />
+      <rect x="390" y="146" width="6" height="17" rx="2" fill="#ffffff" fill-opacity="0.85" />
+      <rect x="401" y="152" width="6" height="11" rx="2" fill="#ffffff" fill-opacity="0.85" />
+
+      <!-- Right Track Info + Transport -->
+      <text x="444" y="92" fill="#ffffff" font-size="14" font-weight="bold">Now Playing</text>
+      <text x="444" y="107" fill="#fda4af" font-size="9.5">Playing · BLE HID</text>
+
+      <circle cx="462" cy="144" r="16" fill="#ffffff" fill-opacity="0.12" stroke="#ffffff" stroke-opacity="0.25" stroke-width="1" />
+      <text x="462" y="148" fill="#f8fafc" font-size="11" text-anchor="middle">|◀</text>
+
+      <circle cx="510" cy="144" r="22" fill="#ffffff" />
+      <text x="510" y="149" fill="#111827" font-size="13" font-weight="bold" text-anchor="middle">▶ / ❚❚</text>
+
+      <circle cx="558" cy="144" r="16" fill="#ffffff" fill-opacity="0.12" stroke="#ffffff" stroke-opacity="0.25" stroke-width="1" />
+      <text x="558" y="148" fill="#f8fafc" font-size="11" text-anchor="middle">▶|</text>
+
+      <!-- Bottom Volume Capsule inside Screen -->
+      <text x="442" y="185" fill="#e2e8f0" font-size="8.5" font-weight="bold" text-anchor="middle">VOL 60 / 120</text>
+      <circle cx="348" cy="200" r="13" fill="#ffffff" fill-opacity="0.12" stroke="#ffffff" stroke-opacity="0.2" stroke-width="1" />
+      <text x="348" y="204" fill="#f8fafc" font-size="10" text-anchor="middle">🔈</text>
+
+      <rect x="368" y="196" width="148" height="8" rx="4" fill="#ffffff" fill-opacity="0.2" />
+      <rect x="368" y="196" width="80" height="8" rx="4" fill="#ffffff" />
+
+      <circle cx="534" cy="200" r="13" fill="#ffffff" fill-opacity="0.12" stroke="#ffffff" stroke-opacity="0.2" stroke-width="1" />
+      <text x="534" y="204" fill="#f8fafc" font-size="10" text-anchor="middle">🔊</text>
+
+      <circle cx="568" cy="200" r="13" fill="#ffffff" fill-opacity="0.12" stroke="#ffffff" stroke-opacity="0.2" stroke-width="1" />
+      <text x="568" y="204" fill="#f8fafc" font-size="10" text-anchor="middle">🔇</text>
+
+      <text x="460" y="234" fill="#64748b" font-size="8" text-anchor="middle">Hold Play:Sync  D-Pad:Vol/Trk  S+S:Unbond</text>
+
+      <!-- Seam between CoreS3 and FACES Bottom3 -->
+      <rect x="320" y="260" width="280" height="4" rx="2" fill="#334155" />
+
+      <!-- Lower: FACES Bottom3 Gamepad Chassis -->
+      <rect x="310" y="266" width="300" height="258" rx="16" fill="#181b22" stroke="#475569" stroke-width="2" />
+      <rect x="322" y="276" width="276" height="236" rx="10" fill="#14171f" stroke="#2d3748" stroke-width="1" />
+      <text x="460" y="294" fill="#64748b" font-size="10" font-weight="bold" text-anchor="middle">FACES BOTTOM3 · GAMEPAD (0x08)</text>
+
+      <!-- D-Pad Cross -->
+      <rect x="378" y="316" width="32" height="104" rx="6" fill="#262c38" stroke="#475569" stroke-width="1.5" />
+      <rect x="342" y="352" width="104" height="32" rx="6" fill="#262c38" stroke="#475569" stroke-width="1.5" />
+      <circle cx="394" cy="368" r="10" fill="#1b2029" />
+      <text x="394" y="334" fill="#38bdf8" font-size="12" font-weight="bold" text-anchor="middle">▲</text>
+      <text x="394" y="410" fill="#38bdf8" font-size="12" font-weight="bold" text-anchor="middle">▼</text>
+      <text x="357" y="372" fill="#38bdf8" font-size="12" font-weight="bold" text-anchor="middle">◀</text>
+      <text x="431" y="372" fill="#38bdf8" font-size="12" font-weight="bold" text-anchor="middle">▶</text>
+
+      <!-- B and A Buttons -->
+      <circle cx="514" cy="390" r="22" fill="#7f1d1d" stroke="#f87171" stroke-width="1.5" />
+      <text x="514" y="395" fill="#fecaca" font-size="14" font-weight="bold" text-anchor="middle">B</text>
+
+      <circle cx="562" cy="346" r="22" fill="#7f1d1d" stroke="#f87171" stroke-width="1.5" />
+      <text x="562" y="351" fill="#fecaca" font-size="14" font-weight="bold" text-anchor="middle">A</text>
+
+      <!-- SELECT & START Angled Pills -->
+      <g transform="rotate(-20 430 462)">
+        <rect x="404" y="454" width="52" height="16" rx="8" fill="#2d3748" stroke="#94a3b8" stroke-width="1.2" />
+        <text x="430" y="465" fill="#e2e8f0" font-size="8.5" font-weight="bold" text-anchor="middle">SELECT</text>
+      </g>
+      <g transform="rotate(-20 494 462)">
+        <rect x="468" y="454" width="52" height="16" rx="8" fill="#2d3748" stroke="#94a3b8" stroke-width="1.2" />
+        <text x="494" y="465" fill="#e2e8f0" font-size="8.5" font-weight="bold" text-anchor="middle">START</text>
+      </g>
+
+      <!-- ================= LEFT CALLOUTS ================= -->
+      <!-- 1. Top Bar -->
+      <rect x="12" y="30" width="242" height="58" rx="8" fill="#161b22" stroke="#38bdf8" stroke-width="1.2" />
+      <text x="22" y="49" fill="#7dd3fc" font-size="12" font-weight="bold">頂部狀態列 &amp; 放大設定齒輪</text>
+      <text x="22" y="66" fill="#cbd5e1" font-size="11">BLE 連線 / GP 偵測 / ⚡ 電量緊貼 %</text>
+      <text x="22" y="81" fill="#94a3b8" font-size="10.5">點 ⚙ 設定 Mode·Step(+1/3/5)·音量·亮度</text>
+      <polyline points="254,58 334,58" fill="none" stroke="#38bdf8" stroke-width="1.4" marker-end="url(#dotBlue)" />
+
+      <!-- 2. Album Stage -->
+      <rect x="12" y="100" width="242" height="54" rx="8" fill="#161b22" stroke="#fb7185" stroke-width="1.2" />
+      <text x="22" y="119" fill="#fda4af" font-size="12" font-weight="bold">左側唱片舞台（視覺區）</text>
+      <text x="22" y="136" fill="#cbd5e1" font-size="11">播放跳動 5 段律動條、切歌滑動動畫</text>
+      <text x="22" y="150" fill="#94a3b8" font-size="10">（預留給下一階段 3D 動畫 / 封面顯示）</text>
+      <polyline points="254,127 338,127" fill="none" stroke="#fb7185" stroke-width="1.4" marker-end="url(#dotRose)" />
+
+      <!-- 3. Volume Bar -->
+      <rect x="12" y="170" width="242" height="54" rx="8" fill="#161b22" stroke="#38bdf8" stroke-width="1.2" />
+      <text x="22" y="189" fill="#7dd3fc" font-size="12" font-weight="bold">螢幕音量條 &amp; 格數顯示</text>
+      <text x="22" y="206" fill="#cbd5e1" font-size="11">預設中間值 60/120 或 8/15</text>
+      <text x="22" y="220" fill="#94a3b8" font-size="10">可於設定頁數字鍵盤校準為現在值</text>
+      <polyline points="254,198 335,198" fill="none" stroke="#38bdf8" stroke-width="1.4" marker-end="url(#dotBlue)" />
+
+      <!-- 4. D-Pad UP -->
+      <rect x="12" y="280" width="242" height="50" rx="8" fill="#161b22" stroke="#38bdf8" stroke-width="1.2" />
+      <text x="22" y="299" fill="#7dd3fc" font-size="12" font-weight="bold">十字鍵 ▲（UP）</text>
+      <text x="22" y="317" fill="#cbd5e1" font-size="11">按一次跳 1/3/5 格；按住 0.3s 連續調大</text>
+      <polyline points="254,305 288,305 378,330" fill="none" stroke="#38bdf8" stroke-width="1.4" marker-end="url(#dotBlue)" />
+
+      <!-- 5. D-Pad LEFT / RIGHT -->
+      <rect x="12" y="342" width="242" height="54" rx="8" fill="#161b22" stroke="#38bdf8" stroke-width="1.2" />
+      <text x="22" y="361" fill="#7dd3fc" font-size="12" font-weight="bold">十字鍵 ◀ / ▶（LEFT / RIGHT）</text>
+      <text x="22" y="378" fill="#cbd5e1" font-size="11">◀ 上一首 / 回開頭　｜　▶ 下一首</text>
+      <text x="22" y="392" fill="#94a3b8" font-size="10">單次觸發＋單軸鎖定（防斜按誤切歌）</text>
+      <polyline points="254,368 342,368" fill="none" stroke="#38bdf8" stroke-width="1.4" marker-end="url(#dotBlue)" />
+
+      <!-- 6. D-Pad DOWN -->
+      <rect x="12" y="408" width="242" height="50" rx="8" fill="#161b22" stroke="#38bdf8" stroke-width="1.2" />
+      <text x="22" y="427" fill="#7dd3fc" font-size="12" font-weight="bold">十字鍵 ▼（DOWN）</text>
+      <text x="22" y="445" fill="#cbd5e1" font-size="11">按一次減 1/3/5 格；按住 0.3s 連續調小</text>
+      <polyline points="254,432 292,432 378,406" fill="none" stroke="#38bdf8" stroke-width="1.4" marker-end="url(#dotBlue)" />
+
+      <!-- 7. SELECT -->
+      <rect x="12" y="470" width="242" height="56" rx="8" fill="#161b22" stroke="#fbbf24" stroke-width="1.2" />
+      <text x="22" y="489" fill="#fde68a" font-size="12" font-weight="bold">SELECT 鍵（單按 &amp; 組合）</text>
+      <text x="22" y="506" fill="#cbd5e1" font-size="11">單按放開：循環切換 3 段螢幕亮度</text>
+      <text x="22" y="520" fill="#fca5a5" font-size="10">＋ START 同時按住 3 秒：清空 BLE 配對</text>
+      <polyline points="254,498 370,498 416,470" fill="none" stroke="#fbbf24" stroke-width="1.4" marker-end="url(#dotAmber)" />
+
+      <!-- ================= RIGHT CALLOUTS ================= -->
+      <!-- 1. Merged Play/Pause -->
+      <rect x="666" y="44" width="242" height="72" rx="8" fill="#161b22" stroke="#fb7185" stroke-width="1.2" />
+      <text x="676" y="63" fill="#fda4af" font-size="12" font-weight="bold">螢幕合併主鍵 ▶ / ❚❚</text>
+      <text x="676" y="81" fill="#cbd5e1" font-size="11">短按：送出 Play/Pause 並切換圖示</text>
+      <text x="676" y="97" fill="#fde68a" font-size="10.5">長按 0.6s：僅校正本機圖示（不送藍牙）</text>
+      <text x="676" y="110" fill="#94a3b8" font-size="9.5">→ 用於手機端先按播放造成的圖示反相</text>
+      <polyline points="666,80 634,80 526,128" fill="none" stroke="#fb7185" stroke-width="1.4" marker-end="url(#dotRose)" />
+
+      <!-- 2. Screen Prev / Next -->
+      <rect x="666" y="134" width="242" height="54" rx="8" fill="#161b22" stroke="#38bdf8" stroke-width="1.2" />
+      <text x="676" y="153" fill="#7dd3fc" font-size="12" font-weight="bold">螢幕切歌鍵（|◀ / ▶|）</text>
+      <text x="676" y="170" fill="#cbd5e1" font-size="11">點擊切換上一首 / 下一首</text>
+      <text x="676" y="184" fill="#94a3b8" font-size="10">沒裝 Gamepad 時也可全觸控單獨使用</text>
+      <polyline points="666,160 574,147" fill="none" stroke="#38bdf8" stroke-width="1.4" marker-end="url(#dotBlue)" />
+
+      <!-- 3. Button A -->
+      <rect x="666" y="294" width="242" height="54" rx="8" fill="#161b22" stroke="#fb7185" stroke-width="1.2" />
+      <text x="676" y="313" fill="#fda4af" font-size="12" font-weight="bold">實體 A 鍵（主播放鍵）</text>
+      <text x="676" y="331" fill="#cbd5e1" font-size="11">播放 / 暫停切換（右手拇指盲操位置）</text>
+      <polyline points="666,321 620,321 580,342" fill="none" stroke="#fb7185" stroke-width="1.4" marker-end="url(#dotRose)" />
+
+      <!-- 4. Button B -->
+      <rect x="666" y="366" width="242" height="54" rx="8" fill="#161b22" stroke="#fb7185" stroke-width="1.2" />
+      <text x="676" y="385" fill="#fda4af" font-size="12" font-weight="bold">實體 B 鍵（靜音快捷）</text>
+      <text x="676" y="403" fill="#cbd5e1" font-size="11">一鍵靜音 / 恢復音量（Mute）</text>
+      <polyline points="666,393 536,390" fill="none" stroke="#fb7185" stroke-width="1.4" marker-end="url(#dotRose)" />
+
+      <!-- 5. START -->
+      <rect x="666" y="444" width="242" height="62" rx="8" fill="#161b22" stroke="#fbbf24" stroke-width="1.2" />
+      <text x="676" y="463" fill="#fde68a" font-size="12" font-weight="bold">START 鍵（副播放 &amp; 重配對）</text>
+      <text x="676" y="481" fill="#cbd5e1" font-size="11">單按：播放 / 暫停切換</text>
+      <text x="676" y="497" fill="#fca5a5" font-size="10">與 SELECT 同按 3 秒：解除目前藍牙配對</text>
+      <polyline points="666,474 520,466" fill="none" stroke="#fbbf24" stroke-width="1.4" marker-end="url(#dotAmber)" />
+    </svg>
+  </div>
+
+  <div class="note">
+    <strong>日常使用快速 SOP（30 秒上手）：</strong>
+    <ol>
+      <li><strong>第一次連線</strong>：開機確認頂部顯示 <code>BLE</code>（等待時為黃色 <code>WAIT</code>）與 <code>GP</code> → 在目標裝置藍牙選單配對 <strong><code>CoreS3-Media</code></strong>。</li>
+      <li><strong>設定頁調整目標與手感</strong>：點擊頂部放大後的 <strong><code>⚙</code> 設定鈕</strong>，可選擇 <code>R7 (120)</code>（預設）或 <code>PHONE (15)</code>、單次按鍵跳格數（<code>+1 / +3 / +5</code>）、用<strong>觸控數字鍵盤</strong>輸入目前主機音量校準（未輸入前采預設中間值），以及調整螢幕亮度。</li>
+      <li><strong>圖示反相修正</strong>：若在手機螢幕先按了播放導致 CoreS3 還顯示 <code>▶</code>，<strong>長按 CoreS3 中央白色鍵 0.6 秒</strong>即可校正成 <code>❚❚</code>，不會中斷音樂。</li>
+      <li><strong>換台裝置配對</strong>：同時按住 <code>SELECT + START</code> 3 秒直到紅色進度條跑完（顯示 <code>BONDS CLEARED</code>），並在舊裝置點「取消配對」後即可改配新裝置。</li>
+    </ol>
+  </div>
+
+  <h2>三分鐘導讀：目前最值得知道的三件事</h2>
+  <div class="grid-3">
+    <div class="mini-card">
+      <h3>1. 純 0x0C 協定不吃鍵盤</h3>
+      <p>HID Report Map 只宣告 <strong>Consumer Control (<code>0x0C</code>)</strong>，外觀設為遙控器 (<code>0x0180</code>)，避免 Android 誤認外接打字鍵盤而隱藏螢幕虛擬鍵盤。</p>
+    </div>
+    <div class="mini-card">
+      <h3>2. <code>M5.In_I2C</code> 絕不搶線</h3>
+      <p>CoreS3 的 Bottom3 I2C 腳位 <code>GPIO12 / GPIO11</code> 與電源晶片 AXP2101 共用。程式全程經由 <code>M5.In_I2C</code> 讀寫 <code>0x08</code>，禁止另外 <code>Wire.begin(12, 11)</code>。</p>
+    </div>
+    <div class="mini-card">
+      <h3>3. 設定頁整合 R7 / +1·+3·+5 / 數字鍵盤</h3>
+      <p>開機預設即為 <code>R7 (120)</code> 與中間值 <code>60/120</code>；進 <code>⚙</code> 設定頁可切 <code>PHONE (15)</code>、切換單次跳 <code>1/3/5</code> 格，或用觸控數字鍵盤輸入現在音量。</p>
+    </div>
+  </div>
+
+  <h2>系統如何運作（資料流與異常路徑）</h2>
+  <div class="svg-wrap">
+    <svg viewBox="0 0 920 310" width="100%" height="auto" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="CoreS3 BLE Media Architecture">
+      <defs>
+        <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+          <path d="M0,0 L8,3 L0,6 Z" fill="#38bdf8" />
+        </marker>
+        <marker id="arrow-warn" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+          <path d="M0,0 L8,3 L0,6 Z" fill="#f59e0b" />
+        </marker>
+      </defs>
+
+      <!-- Input 1: Gamepad -->
+      <rect x="16" y="24" width="215" height="92" rx="10" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+      <text x="123" y="48" fill="#7dd3fc" font-size="14" font-weight="bold" text-anchor="middle">FACES Gamepad (0x08)</text>
+      <text x="123" y="70" fill="#cbd5e1" font-size="12" text-anchor="middle">M5.In_I2C (G12/G11, 100kHz)</text>
+      <text x="123" y="90" fill="#94a3b8" font-size="11" text-anchor="middle">20ms 輪詢 / 去彈跳 / 單軸鎖定</text>
+
+      <!-- Input 2: Touch -->
+      <rect x="16" y="160" width="215" height="92" rx="10" fill="#1e293b" stroke="#a78bfa" stroke-width="1.5"/>
+      <text x="123" y="184" fill="#c4b5fd" font-size="14" font-weight="bold" text-anchor="middle">CoreS3 觸控螢幕 (LVGL 9)</text>
+      <text x="123" y="206" fill="#cbd5e1" font-size="12" text-anchor="middle">6 顆媒體按鍵 + 設定 / 數字鍵盤</text>
+      <text x="123" y="226" fill="#94a3b8" font-size="11" text-anchor="middle">PSRAM 雙緩衝局部重繪</text>
+
+      <!-- Main Dispatcher -->
+      <rect x="285" y="72" width="195" height="130" rx="10" fill="#172554" stroke="#60a5fa" stroke-width="1.5"/>
+      <text x="382" y="98" fill="#bfdbfe" font-size="14" font-weight="bold" text-anchor="middle">事件分派與本地控制</text>
+      <text x="382" y="122" fill="#e2e8f0" font-size="12" text-anchor="middle">MediaAction 佇列入隊 (+1/3/5)</text>
+      <text x="382" y="144" fill="#93c5fd" font-size="11" text-anchor="middle">SELECT / ⚙: 亮度與模式設定</text>
+      <text x="382" y="164" fill="#fca5a5" font-size="11" text-anchor="middle">SEL+START 3s: 清除配對</text>
+      <text x="382" y="186" fill="#fde68a" font-size="11" text-anchor="middle">雙向連動按鈕高亮動畫</text>
+
+      <!-- Non-blocking BLE Queue -->
+      <rect x="530" y="72" width="185" height="130" rx="10" fill="#064e3b" stroke="#34d399" stroke-width="1.5"/>
+      <text x="622" y="98" fill="#6ee7b7" font-size="14" font-weight="bold" text-anchor="middle">NimBLE HID 狀態機</text>
+      <text x="622" y="122" fill="#ecfdf5" font-size="12" text-anchor="middle">Ring Buffer (16 筆)</text>
+      <text x="622" y="144" fill="#a7f3d0" font-size="11" text-anchor="middle">Press(bitmask) → 25ms</text>
+      <text x="622" y="164" fill="#a7f3d0" font-size="11" text-anchor="middle">→ Release(0x00) → 15ms</text>
+      <text x="622" y="186" fill="#fde68a" font-size="11" text-anchor="middle">無 delay() 阻塞</text>
+
+      <!-- Android Target -->
+      <rect x="760" y="72" width="144" height="130" rx="10" fill="#27272a" stroke="#f59e0b" stroke-width="1.5"/>
+      <text x="832" y="102" fill="#fcd34d" font-size="14" font-weight="bold" text-anchor="middle">藍牙媒體主機</text>
+      <text x="832" y="126" fill="#e4e4e7" font-size="12" text-anchor="middle">FiiO R7 / S24+</text>
+      <text x="832" y="146" fill="#e4e4e7" font-size="12" text-anchor="middle">Windows / macOS</text>
+      <text x="832" y="172" fill="#a1a1aa" font-size="11" text-anchor="middle">Apple Music / Spotify 等</text>
+
+      <!-- Exception path -->
+      <rect x="285" y="232" width="430" height="58" rx="8" fill="#2a161b" stroke="#f87171" stroke-width="1"/>
+      <text x="500" y="255" fill="#fca5a5" font-size="12" font-weight="bold" text-anchor="middle">異常與容錯路徑 (Fail-Safe)</text>
+      <text x="500" y="275" fill="#fecaca" font-size="11" text-anchor="middle">1. 未插 Gamepad / 0x08 NACK → 顯示 TCH，觸控仍可照常操控 | 2. BLE 未連線 → 捨棄佇列避免誤累積，斷線重設中間值</text>
+
+      <!-- Arrows -->
+      <line x1="231" y1="70" x2="281" y2="110" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow)" />
+      <line x1="231" y1="206" x2="281" y2="165" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow)" />
+      <line x1="480" y1="137" x2="526" y2="137" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow)" />
+      <line x1="715" y1="137" x2="756" y2="137" stroke="#f59e0b" stroke-width="2" marker-end="url(#arrow-warn)" />
+    </svg>
+  </div>
+
+  <h2>PlatformIO 建置分層與版本鎖定指南（espressif32 套件架構）</h2>
+  <p><code>platformio.ini</code> 裡的 <code>platform = espressif32@...</code> <strong>不只是單純的「編譯器（Compiler）」</strong>，而是一整包涵蓋「編譯器工具鏈、ESP-IDF 底層驅動、Arduino 框架與開發板燒錄工具」的 <strong>Platform Bundle（平台套件包）</strong>；至於我們自己寫的邏輯與外部 <code>lib_deps</code> 則位於最上層的應用層。</p>
+
+  <div class="svg-wrap">
+    <svg viewBox="0 0 920 370" width="100%" height="auto" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="PlatformIO espressif32 layered architecture and cache isolation">
+      <defs>
+        <marker id="pioArrow" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto">
+          <path d="M0,0 L7,3 L0,6 Z" fill="#38bdf8" />
+        </marker>
+      </defs>
+
+      <!-- Left: App Layer -->
+      <rect x="16" y="14" width="540" height="54" rx="8" fill="#1e293b" stroke="#a78bfa" stroke-width="1.5" />
+      <text x="30" y="34" fill="#e9d5ff" font-size="13" font-weight="bold">1. 你的程式 (src/main.cpp) ＋ lib_deps</text>
+      <text x="542" y="34" fill="#c4b5fd" font-size="11.5" font-weight="bold" text-anchor="end">應用層 Application（類比 SWC）</text>
+      <text x="30" y="54" fill="#cbd5e1" font-size="11.5">LVGL / NimBLE / M5GFX / TFLite（不在 platform 內，須依賴下層 Arduino/IDF API）</text>
+
+      <!-- Left: Platform Dashed Container -->
+      <rect x="16" y="80" width="540" height="222" rx="10" fill="#0f172a" stroke="#38bdf8" stroke-width="1.6" stroke-dasharray="6 4" />
+      <text x="28" y="99" fill="#7dd3fc" font-size="12" font-weight="bold">platform = espressif32@54.3.21（整套平台套件包，一次鎖定以下 4 層）</text>
+
+      <!-- Layer 2: Arduino -->
+      <rect x="28" y="110" width="516" height="50" rx="8" fill="#172554" stroke="#60a5fa" stroke-width="1.3" />
+      <text x="42" y="130" fill="#dbeafe" font-size="12.5" font-weight="bold">2. Arduino 框架層 (Arduino-ESP32 3.2.1)</text>
+      <text x="530" y="130" fill="#93c5fd" font-size="11" font-weight="bold" text-anchor="end">類比：RTE / 上層 API 層</text>
+      <text x="42" y="148" fill="#cbd5e1" font-size="11">提供 Serial、SD、SPI、BluetoothSerial 等標準化呼叫介面</text>
+
+      <!-- Layer 3: ESP-IDF -->
+      <rect x="28" y="168" width="516" height="54" rx="8" fill="#162b26" stroke="#34d399" stroke-width="1.3" />
+      <text x="42" y="188" fill="#a7f3d0" font-size="12.5" font-weight="bold">3. ESP-IDF 底層 OS 與驅動 (ESP-IDF v5.4.0)</text>
+      <text x="530" y="188" fill="#6ee7b7" font-size="11" font-weight="bold" text-anchor="end">類比：BSW / MCAL（換版風險最高）</text>
+      <text x="42" y="207" fill="#d1fae5" font-size="11">FreeRTOS、TWAI (CAN)、藍牙協定棧、Light Sleep 喚醒、相機 DMA 驅動</text>
+
+      <!-- Layer 4a: Compiler -->
+      <rect x="28" y="230" width="252" height="58" rx="8" fill="#1e2430" stroke="#38bdf8" stroke-width="1.2" />
+      <text x="40" y="250" fill="#bae6fd" font-size="12" font-weight="bold">4a. 編譯器 Compiler</text>
+      <text x="40" y="266" fill="#94a3b8" font-size="10.5">toolchain-xtensa-esp-elf (GCC)</text>
+      <text x="40" y="280" fill="#cbd5e1" font-size="10.5">轉譯產出 .bin（類比 Tasking）</text>
+
+      <!-- Layer 4b: Board & Uploader -->
+      <rect x="292" y="230" width="252" height="58" rx="8" fill="#1e2430" stroke="#38bdf8" stroke-width="1.2" />
+      <text x="304" y="250" fill="#bae6fd" font-size="12" font-weight="bold">4b. 板型定義與燒錄工具</text>
+      <text x="304" y="266" fill="#94a3b8" font-size="10.5">boards / 分區表 / esptool</text>
+      <text x="304" y="280" fill="#cbd5e1" font-size="10.5">腳位規格與刷寫（類比 Flash 工具）</text>
+
+      <!-- Bottom Build Pipeline -->
+      <rect x="16" y="316" width="118" height="34" rx="6" fill="#1e293b" stroke="#475569" />
+      <text x="75" y="337" fill="#e2e8f0" font-size="11.5" font-weight="bold" text-anchor="middle">C/C++ 原始碼</text>
+      <line x1="134" y1="333" x2="152" y2="333" stroke="#38bdf8" stroke-width="1.6" marker-end="url(#pioArrow)" />
+
+      <rect x="156" y="316" width="122" height="34" rx="6" fill="#1e293b" stroke="#475569" />
+      <text x="217" y="337" fill="#e2e8f0" font-size="11.5" font-weight="bold" text-anchor="middle">編譯器轉譯打包</text>
+      <line x1="278" y1="333" x2="296" y2="333" stroke="#38bdf8" stroke-width="1.6" marker-end="url(#pioArrow)" />
+
+      <rect x="300" y="316" width="112" height="34" rx="6" fill="#1e293b" stroke="#475569" />
+      <text x="356" y="337" fill="#e2e8f0" font-size="11.5" font-weight="bold" text-anchor="middle">.bin 韌體檔</text>
+      <line x1="412" y1="333" x2="430" y2="333" stroke="#38bdf8" stroke-width="1.6" marker-end="url(#pioArrow)" />
+
+      <rect x="434" y="316" width="122" height="34" rx="6" fill="#1e293b" stroke="#34d399" />
+      <text x="495" y="337" fill="#6ee7b7" font-size="11.5" font-weight="bold" text-anchor="middle">esptool 燒入 ESP32</text>
+
+      <!-- Right: Cache Isolation Inspector -->
+      <rect x="576" y="14" width="328" height="336" rx="10" fill="#161b22" stroke="#30363d" stroke-width="1.5" />
+      <text x="592" y="38" fill="#f8fafc" font-size="13" font-weight="bold">本機共用套件目錄與快取衝突機制</text>
+      <text x="592" y="56" fill="#7dd3fc" font-size="11">C:\Users\&lt;user&gt;\.platformio\packages\</text>
+
+      <!-- 6.5.0 Safe Box -->
+      <rect x="592" y="70" width="296" height="94" rx="8" fill="#0d231a" stroke="#3fb950" stroke-width="1.3" />
+      <text x="604" y="90" fill="#7ee787" font-size="12" font-weight="bold">espressif32@6.5.0（IDF v4.4.7 / 2.x）</text>
+      <text x="604" y="109" fill="#a7f3d0" font-size="11">目錄：framework-arduinoespressif32</text>
+      <text x="604" y="128" fill="#86efac" font-size="11" font-weight="bold">✅ 獨立路徑，不會與 54.3.21 打架</text>
+      <text x="604" y="147" fill="#cbd5e1" font-size="10.5">WeAct CAN485 / T-CAN485_Logger</text>
+
+      <!-- 54.3.21 vs 55.03.30 Isolated Box -->
+      <rect x="592" y="178" width="296" height="158" rx="8" fill="#111f2c" stroke="#38bdf8" stroke-width="1.4" />
+      <text x="604" y="198" fill="#7dd3fc" font-size="11.5" font-weight="bold">預設 vs 隔離：libs 目錄已成功分家 ✅</text>
+
+      <rect x="604" y="208" width="272" height="42" rx="5" fill="#1e293b" stroke="#38bdf8" stroke-width="1" />
+      <text x="614" y="224" fill="#7dd3fc" font-size="11" font-weight="bold">54.3.21 → ~/.platformio/packages/...-libs</text>
+      <text x="614" y="241" fill="#cbd5e1" font-size="10.5">M5DeviceProjects (7 案) / M-CAN (3 案)</text>
+
+      <rect x="604" y="256" width="272" height="42" rx="5" fill="#0d231a" stroke="#3fb950" stroke-width="1" />
+      <text x="614" y="272" fill="#7ee787" font-size="11" font-weight="bold">55.03.30 → D:/pio_packages_55/...-libs</text>
+      <text x="614" y="289" fill="#a7f3d0" font-size="10.5">Waveshare LCD-4（packages_dir 已隔離）</text>
+
+      <text x="604" y="314" fill="#86efac" font-size="10.5" font-weight="bold">✅ 三版本實測共存不覆寫；M5Launcher 維持</text>
+      <text x="604" y="329" fill="#fbbf24" font-size="10.5">55.03.39（需編譯時應避開與 54.3.21 並開）</text>
+    </svg>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th style="width:18%;">組成層級</th>
+        <th style="width:24%;">以 <code>espressif32@54.3.21</code> 為例</th>
+        <th style="width:32%;">實際職責</th>
+        <th>車用 ECU 類比</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>1. 編譯器工具鏈</strong><br>(Compiler)</td>
+        <td><code>xtensa-esp-elf-gcc</code> / <code>riscv32-esp-elf-gcc</code></td>
+        <td>將 C/C++ 程式碼翻譯成機器碼並產出 <code>.bin</code> 執行檔。</td>
+        <td><strong>Compiler</strong>（如 Green Hills / Tasking）</td>
+      </tr>
+      <tr>
+        <td><strong>2. 底層驅動與 OS</strong><br>(ESP-IDF)</td>
+        <td><code>ESP-IDF v5.4.0</code>（預編譯於 <code>framework-arduinoespressif32-libs</code>）</td>
+        <td>FreeRTOS、TWAI (CAN)、藍牙協定棧、Light Sleep、相機 DMA 等底層運作。</td>
+        <td><strong>BSW / MCAL / OS</strong>（換版最容易產生底層行為差異）</td>
+      </tr>
+      <tr>
+        <td><strong>3. Arduino 框架層</strong><br>(Framework)</td>
+        <td><code>Arduino-ESP32 3.2.1</code></td>
+        <td>將複雜的 ESP-IDF 封裝成 <code>Serial</code>、<code>SD</code>、<code>SPI</code>、<code>BluetoothSerial</code> 等 API。</td>
+        <td><strong>RTE / 標準化 API 層</strong></td>
+      </tr>
+      <tr>
+        <td><strong>4. 板型與燒錄工具</strong><br>(Boards &amp; Uploader)</td>
+        <td><code>m5stack-cores3</code>、<code>esp32dev</code>、<code>esptool</code>、分區表</td>
+        <td>定義腳位、Flash / PSRAM 規格，以及負責把 <code>.bin</code> 寫入開發板。</td>
+        <td><strong>Linker Script 記憶體配置＋刷寫工具</strong></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="note">
+    <strong>類比邊界與完全鎖版眉角：</strong>
+    <ul>
+      <li><strong>為何忘記鎖 <code>@版本號</code> 很危險？</strong>車用 BSW 升級需逐模組整合審查，但 PlatformIO 只要寫了未鎖版的 <code>platform = espressif32</code>，開個新視窗就可能默默將上述四層整包升代（例如跳到 <code>55.03.30</code>）。</li>
+      <li><strong><code>lib_deps</code> 的 <code>^</code> 符號：</strong>第三方應用庫（如 <code>lvgl@^9.2.2</code>）中的 <code>^</code> 代表允許小版本自動更新；日常開發方便，但若要<strong>封版交付</strong>、確保一年後編出 100% 相同的 <code>.bin</code>，建議連 <code>^</code> 也移除鎖死。</li>
+    </ul>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th style="width:17%;">版本</th>
+        <th style="width:18%;">Arduino / IDF</th>
+        <th style="width:23%;">本機快取目錄</th>
+        <th style="width:14%;">與 54.3.21 衝突</th>
+        <th>本機對應專案與多視窗操作建議</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>espressif32@6.5.0</code></td>
+        <td>Arduino <code>2.x</code><br><code>IDF v4.4.7</code></td>
+        <td><code>~/.platformio/packages/<br>framework-arduinoespressif32</code></td>
+        <td><span class="badge badge-ok">不衝突</span></td>
+        <td><code>WeAct CAN485 DevBoard</code>、<code>T-CAN485_Logger</code>（因依賴 <code>TensorFlowLite_ESP32 @ 1.0.0</code> 需 IDF 4.4 / GCC 8.4）；兩案均已鎖定 <code>6.5.0</code> 並編譯通過。</td>
+      </tr>
+      <tr>
+        <td><code>espressif32@54.3.21</code></td>
+        <td>Arduino <code>3.2.1</code><br><code>IDF v5.4.0</code></td>
+        <td><code>~/.platformio/packages/<br>framework-arduinoespressif32-libs</code></td>
+        <td><span class="badge badge-info">基準版本</span></td>
+        <td><code>M5DeviceProjects</code> 全系列（含本專案）、<code>M-CAN simulation</code>（3 案）；同版本可安心並開。</td>
+      </tr>
+      <tr>
+        <td><code>pioarduino 55.03.30</code></td>
+        <td>Arduino <code>3.3.0</code><br><code>IDF v5.5</code></td>
+        <td><code>D:/pio_packages_55/<br>framework-arduinoespressif32-libs</code></td>
+        <td><span class="badge badge-ok">已隔離不衝突</span></td>
+        <td><code>Waveshare_ESP32-S3-Touch-LCD-4</code>：已設定 <code>packages_dir = D:/pio_packages_55</code> 並將 <code>penv</code> <code>esptool</code> 指向隔離目錄（搭配 <code>click&lt;8.2.0</code>），實測與 <code>54.3.21</code> / <code>6.5.0</code> 連續編譯零覆寫。（另有 <code>M5Launcher</code> 為 <code>55.03.39</code>，目前未隔離故仍應避開與 <code>54.3.21</code> 同時編譯。）</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="note">
+    <strong>多視窗日常判讀提醒：</strong>
+    <ul>
+      <li><strong><code>PlatformIO: Configuring project: 100%</code> / <code>Loading tasks...</code></strong>：只是每個獨立視窗啟動時在背景建立 C/C++ IntelliSense 索引與工具列按鈕，<strong>不是在升級軟體</strong>；各專案仍應保有各自獨立的 <code>platformio.ini</code>，不要強行合併共用。</li>
+      <li><strong>防搶鎖原則</strong>：同一專案資料夾避免開兩個視窗、燒錄與 Monitor 勿搶同一個 COM Port；若因跨版切換造成 <code>MissingPackageManifestError</code>，需先關閉衝突視窗並清除殘缺的 <code>framework-arduinoespressif32-libs</code> 後重編。</li>
+    </ul>
+  </div>
+
+  <h2>如果由我自己做需要的知識分級</h2>
+  <table>
+    <thead>
+      <tr>
+        <th style="width:18%;">知識層級</th>
+        <th style="width:28%;">核心概念</th>
+        <th>為什麼重要 / 什麼時候才需要碰</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><span class="badge badge-ok">現在必懂</span></td>
+        <td>BLE HID Consumer Control 單向性與 Press/Release 配對</td>
+        <td>每次送出 <code>0xE9</code>（音量加）後一定要補送 <code>0x00</code> 放開鍵，否則手機會以為你一直壓著按鍵不放。</td>
+      </tr>
+      <tr>
+        <td><span class="badge badge-ok">現在必懂</span></td>
+        <td>CoreS3 <code>M5.In_I2C</code> 共用匯流排原則</td>
+        <td><code>GPIO12/11</code> 上面已經掛了 PMU (AXP2101) 與觸控，只能共用 <code>M5.In_I2C</code>，不能再叫 <code>Wire.begin()</code>。</td>
+      </tr>
+      <tr>
+        <td><span class="badge badge-info">修改時再懂</span></td>
+        <td>HID Report Map 位元遮罩設計</td>
+        <td>想新增「快進 / 倒退」等第 7 顆媒體鍵時，再打開 <code>ble_media_hid.cpp</code> 的 <code>kConsumerHidReportMap</code> 擴充位元並縮減 Padding 即可。</td>
+      </tr>
+      <tr>
+        <td><span class="badge badge-info">修改時再懂</span></td>
+        <td><code>app_config.h</code> 手感調校常數</td>
+        <td>連上 FiiO R7 若覺得音量跳太快或太慢，只需修改 <code>kRepeatIntervalR7Ms</code>（目前 <code>75 ms</code>）。</td>
+      </tr>
+      <tr>
+        <td><span class="badge badge-purple">可交給工具</span></td>
+        <td>LVGL 9 部分緩衝與 DMA 推屏細節</td>
+        <td>已封裝在 <code>ui_lvgl.cpp</code>（PSRAM 雙緩衝 + <code>pushPixels(..., true)</code> 位元組對調），平常只需增減按鈕元件。</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>關鍵決策與原因</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>日期</th>
+        <th>問題</th>
+        <th>選項</th>
+        <th>選擇與理由</th>
+        <th>來源 / 限制 / 驗證</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>2026-11-26</td>
+        <td>BLE HID 函式庫選型與 Android 鍵盤衝突</td>
+        <td>A: NimBLE 2.x 原生純 <code>0x0C</code><br>B: Core 3.x Fork <code>ESP32-BLE-Keyboard</code><br>C: 降版 Arduino 2.0.17</td>
+        <td>選 <strong>A</strong>：相容倉庫鎖定的 <code>espressif32@54.3.21</code>，且移除鍵盤 Page <code>0x07</code> 並設 Appearance <code>0x0180</code>，避免吃掉手機虛擬鍵盤。</td>
+        <td>來源：NimBLE 2.x 官方 API；限制：純 HID 無歌名回傳；驗證：已編譯通過，待 S24+ 實測虛擬鍵盤。</td>
+      </tr>
+      <tr>
+        <td>2026-11-26</td>
+        <td>Gamepad 讀取方式（IRQ vs 輪詢）</td>
+        <td>A: 綁定硬體 IRQ 腳位 (G10/G5)<br>B: 20 ms 非阻塞 I2C 輪詢</td>
+        <td>選 <strong>B</strong>：20 ms 輪詢（50 Hz）對 ESP32-S3 負擔極低，跨新舊 FACES 底座都穩，且易於同時處理「長按連發」與「組合鍵」。</td>
+        <td>來源：M5Stack FACES Gamepad3 文件；限制：最低反應延遲約 20–30 ms；驗證：已實作，待 <code>0x08</code> 實機讀取。</td>
+      </tr>
+      <tr>
+        <td>2026-11-26</td>
+        <td>UI 框架選擇</td>
+        <td>A: 手刻 M5Canvas<br>B: LVGL 9.2.2+</td>
+        <td>選 <strong>B</strong>：CoreS3 有 8 MB PSRAM，實測編譯僅佔 RAM 31.3% / Flash 18.1%，且與 <code>tab5-display-demo</code> 技術棧一致。</td>
+        <td>來源：實測 <code>pio run</code> 輸出；限制：首次編譯較久；驗證：編譯成功，待實機確認畫面色彩與觸控。</td>
+      </tr>
+      <tr>
+        <td>2026-11-26</td>
+        <td>合併 <code>▶ / ❚❚</code> 鍵與防止誤送 BLE 指令</td>
+        <td>A: 只設固定 <code>PLAY</code> 字樣<br>B: 本機追蹤狀態動態切換 + 長按 0.6s 本機圖示校正</td>
+        <td>選 <strong>B</strong>：短按 (<code>LV_EVENT_SHORT_CLICKED</code>) 送 BLE 並切換圖示；長按 (<code>LV_EVENT_LONG_PRESSED</code>) 僅翻轉本機圖示不送 BLE，解決純 HID 無狀態回傳時的偶發反相。</td>
+        <td>來源：LVGL 9 事件機制；限制：手機端直接按暫停時需長按 0.6s 對齊；驗證：編譯通過，待實機點擊確認。</td>
+      </tr>
+      <tr>
+        <td>2026-11-26</td>
+        <td>設定頁整合、音量跳格 (<code>+1/3/5</code>) 與預設中間值校準</td>
+        <td>A: 頂部放滿切換鈕＋未校準隱藏進度條<br>B: 統一收入 <code>⚙</code> 設定彈窗（預設 <code>R7</code>）、加觸控數字鍵盤校準，未輸入前顯示中間值（<code>60/120</code>）</td>
+        <td>選 <strong>B</strong>：頂部只留狀態與大顆 <code>⚙</code>、電量緊貼圖示；未校準時維持熟悉的中間值進度條，並提供 <code>+1/+3/+5</code> 連發保護（<code>queuedCount() &lt;= 3</code>）與數字鍵盤對齊真實音量。</td>
+        <td>來源：UI 空間與開迴路控制權衡；限制：純 HID 下仍需手動校準或依賴 Next Step Wi-Fi 同步；驗證：編譯通過，待實機測試。</td>
+      </tr>
+      <tr>
+        <td>2026-11-26</td>
+        <td>Gamepad (<code>0x08</code>) 漏按／連跳兩格與亮度顯示 <code>5</code> 步進異常</td>
+        <td>A: 維持 <code>read(..., 1)</code> 與立即清除按鍵狀態、PWM 25 步進<br>B: 改為 <code>read(&amp;out, 1, true)</code> 送 NACK 結束＋失敗重試＋8 次容錯防誤清；亮度改為整數 <code>10%..100%</code>（<code>±10%</code>）</td>
+        <td>選 <strong>B</strong>：COM5 Log 揭露 <code>Lost I2C 0x08 connection</code> 頻繁觸發導致狀態歸零與幽靈雙擊；補上 I2C 最後一位元 <code>last_nack = true</code> 與 10 ms/15 ms 輪詢去彈跳，並將亮度轉為直覺整數百分比。</td>
+        <td>來源：實機 COM5 串列 Log 與 M5GFX <code>I2C_Class::read</code> 實作；限制：若硬體排針嚴重接觸不良仍會於 80 ms 後報斷線；驗證：編譯通過，待實機復測。</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>白話例子與類比</h2>
+  <div class="note">
+    <strong>車用類比 — 方向盤線控與診斷 I2C 共線：</strong>
+    <ul>
+      <li><strong>BLE Consumer Control 就像車用方向盤媒體按鍵</strong>：只單向送出「音量+／下一首」事件給車機（R7 / S24+），不會從車機讀回歌名，所以即使你用手機螢幕按了暫停，CoreS3 本體也不會錯亂。</li>
+      <li><strong><code>M5.In_I2C</code> 就像同一個 CAN Controller</strong>：電源晶片 (AXP2101) 與 Gamepad (<code>0x08</code>) 都掛在 <code>GPIO12/11</code> 上，只能透過同一個總管排隊發訊號；若私自再呼叫 <code>Wire.begin(12, 11)</code>，就像兩個驅動搶同一顆硬體控制器，會造成匯流排打架。</li>
+      <li><strong>類比邊界</strong>：與車載 CAN 的「廣播即忘」不同，BLE HID 依賴底層 GATT Notification 與 Pairing Bonding，因此必須處理「按下後補送 <code>0x00</code> 放開」與「清除重配對（<code>SELECT+START</code>）」流程。</li>
+    </ul>
+  </div>
+
+  <h2>程式閱讀入口（建議閱讀順序）</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>順序</th>
+        <th>檔案</th>
+        <th>關鍵函式 / 內容</th>
+        <th>閱讀重點</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>1</td>
+        <td><code>include/app_config.h</code></td>
+        <td><code>MediaAction</code>、<code>VolumeSpeedMode</code>、時間常數</td>
+        <td>所有按鍵動作定義、I2C 參數與手感毫秒數都集中在此。</td>
+      </tr>
+      <tr>
+        <td>2</td>
+        <td><code>src/faces_gamepad.cpp</code></td>
+        <td><code>FacesGamepad::update()</code>、<code>readRawState()</code></td>
+        <td>看 Active-LOW 位元解碼、單軸鎖定、<code>UP/DOWN</code> 長按連發與 <code>SELECT+START</code> 3 秒計時。</td>
+      </tr>
+      <tr>
+        <td>3</td>
+        <td><code>src/ble_media_hid.cpp</code></td>
+        <td><code>kConsumerHidReportMap</code>、<code>BleMediaHid::update()</code></td>
+        <td>看 1-byte Report Map 怎麼對應 6 顆媒體鍵，以及非阻塞 Press/Release 狀態機。</td>
+      </tr>
+      <tr>
+        <td>4</td>
+        <td><code>src/ui_lvgl.cpp</code></td>
+        <td><code>UiLvgl::begin()</code>、<code>buildUi()</code>、<code>dispFlushCb()</code></td>
+        <td>看 LVGL 9 如何接上 <code>M5.Display</code> 與 <code>M5.Touch</code>，以及按鈕如何跟實體按鍵同步高亮。</td>
+      </tr>
+      <tr>
+        <td>5</td>
+        <td><code>src/main.cpp</code></td>
+        <td><code>setup()</code>、<code>loop()</code>、<code>dispatchMediaAction()</code></td>
+        <td>看整體如何把 Gamepad、觸控、BLE HID 與電量更新串成一個無阻塞主迴圈。</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>如何確認有效（驗證狀態）</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>檢查項目</th>
+        <th>狀態</th>
+        <th>證據 / 實機驗收方式</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>PlatformIO 編譯（<code>espressif32@54.3.21</code>）</td>
+        <td><span class="badge badge-ok">已執行通過</span></td>
+        <td><code>pio run</code> exit code 0；RAM <code>31.4% (102,880 B)</code>、Flash <code>19.0% (1,242,838 B)</code>。</td>
+      </tr>
+      <tr>
+        <td>FACES Gamepad (<code>0x08</code>) 硬體讀取</td>
+        <td><span class="badge badge-warn">待實機驗證</span></td>
+        <td>接上 Bottom3 燒錄開機，確認頂部顯示 <code>GP</code>，按下按鍵時副標題顯示 <code>Key 0x..</code> 十六進位碼。</td>
+      </tr>
+      <tr>
+        <td>Samsung S24+ / 跨 App 與虛擬鍵盤</td>
+        <td><span class="badge badge-info">BLE 連線已通過；新版 UI 待測</span></td>
+        <td>使用者已實測確認初版可成功連上 S24+；燒錄新版後待測 <code>Now Playing</code> UI、設定頁、數字鍵盤校準與虛擬鍵盤。</td>
+      </tr>
+      <tr>
+        <td>FiiO R7 (Android 模式) 連發手感</td>
+        <td><span class="badge badge-warn">待實機驗證</span></td>
+        <td><code>SELECT+START</code> 3 秒清除配對後改配 R7，於設定頁確認 <code>R7 (120)</code>（預設）、<code>+1/+3/+5</code> 跳格與數字鍵盤校準（需處於 <code>PO</code>/<code>PRE OUT</code> 模式）。</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>理解檢查</h2>
+  <ol>
+    <li><strong>重述題</strong>：為什麼我們在 <code>ble_media_hid.cpp</code> 不直接使用傳統範例的「鍵盤 + 多媒體複合 Descriptor」，而要自己刻一份只有 Page <code>0x0C</code> 的 Report Map？</li>
+    <li><strong>預測題</strong>：如果我在 <code>faces_gamepad.cpp</code> 把 <code>SELECT</code> 的螢幕亮度切換改成「一按下（Rising Edge）就觸發」，而不等「放開（Falling Edge）才判斷」，當我想長按 <code>SELECT + START</code> 3 秒清除藍牙配對時會發生什麼副作用？</li>
+    <li><strong>五分鐘小練習</strong>：打開 <code>include/app_config.h</code>，找到 FiiO R7 模式的長按連發間隔常數，思考若實機測試 R7（120 級音量）覺得一次按住調太慢，應該把該數值調大還是調小？</li>
+    <li><strong>建置架構理解題</strong>：為什麼把 <code>platform = espressif32</code> 從 <code>6.5.0</code> 換成 <code>54.3.21</code> 或 <code>55.03.30</code>，就算你自己的 C++ 程式碼一行都沒改也能編譯過，實機卻仍可能出現相機當機或 Light Sleep 喚醒行為改變？</li>
+  </ol>
+
+  <details>
+    <summary>點此展開參考答案</summary>
+    <ol>
+      <li><strong>重述題答案</strong>：因為只要 HID Descriptor 包含標準鍵盤（Page <code>0x07</code>），Android 系統就會判定「已接上實體打字鍵盤」而自動隱藏螢幕虛擬鍵盤（IME），導致在 R7 或 S24+ 上搜尋歌名時無法打字；改用純 Consumer Control (<code>0x0C</code>) 搭配遙控器 Appearance (<code>0x0180</code>) 可避免此問題。</li>
+      <li><strong>預測題答案</strong>：手指按組合鍵時兩顆不可能絕對同時毫秒不差按下，只要 <code>SELECT</code> 先被偵測到 1 個輪詢週期，螢幕就會先被誤切一次亮度（例如突然變暗），之後才進入清除配對計時。改成「非組合鍵放開才切換」即可徹底避免誤觸。</li>
+      <li><strong>五分鐘小練習答案</strong>：目標常數是 <code>app_cfg::kRepeatIntervalR7Ms</code>（目前 <code>75</code> ms）。要調快連發頻率應把毫秒數<strong>調小</strong>（例如從 <code>75</code> 改為 <code>50</code>，每秒發送約 20 次），調慢則調大。</li>
+      <li><strong>建置架構理解題答案</strong>：因為 <code>platform</code> 鎖定的不只是編譯器，還包含整個 <strong>ESP-IDF 底層 OS 與驅動（BSW / MCAL）</strong>以及 <strong>Arduino 框架層</strong>。換版等於把 FreeRTOS、藍牙協定棧、電源休眠與相機 DMA 驅動整包換代，因此即使上層程式碼完全沒動，底層實機行為仍可能改變，必須實機重測。</li>
+    </ol>
+  </details>
+
+  <h2>未解問題與 Next Step 規劃</h2>
+  <ul>
+    <li><strong>未解（待實機量測）</strong>：FiiO R7 單次接收 <code>0xE9</code>（Volume Up）實際跳動幾格音量（1 格或 2–3 格），以及 <code>75 ms</code> 連發間隔搭配 <code>+1/+3/+5</code> 在 120 級音量下的最佳體感值。</li>
+    <li><strong>未解（待實機確認）</strong>：Samsung One UI 面對純 <code>0x0C</code> + <code>0x0180</code> 的虛擬鍵盤預設行為（少數機型仍可在系統「實體鍵盤 → 顯示螢幕鍵盤」確認）。</li>
+    <li><strong>Next Step 1 — Wi-Fi 雙向同步（MacroDroid + 區網 HTTP + mDNS）</strong>：於 CoreS3 啟動輕量 WebServer（<code>wifi_secrets.h</code> 不入版控）接收 <code>/state</code>（真實播放／暫停）、<code>/meta</code>（真實歌名／專輯）與真實系統音量，並支援 <code>cores3-media.local</code>（mDNS）＋設定頁顯示區網 IP，搭配路由器 DHCP 綁定徹底解決家用浮動 IP 與狀態反相問題。</li>
+    <li><strong>Next Step 2 — 自動抓取官方 116×116 專輯封面</strong>：收到歌名／歌手後由 CoreS3 直接查詢免費免 Key 的 Apple iTunes Search API 下載 <code>116x116bb.jpg</code> 封面圖貼入左側唱片舞台（並視需求加掛中文字型）。</li>
+    <li><strong>Next Step 3 — 3D 渲染／視覺動畫擴充</strong>：為左側舞台加入 2.5D 透視翻頁或輕量 3D 線框視覺化。</li>
+  </ul>
+
+  <h2>歷次任務紀錄</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>日期</th>
+        <th>目標</th>
+        <th>變更摘要</th>
+        <th>影響章節</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>2026-11-26</td>
+        <td>建立 <code>cores3-ble-media</code> 專案並通過編譯驗證</td>
+        <td>新建 <code>platformio.ini</code>、<code>app_config.h</code>、<code>lv_conf.h</code>、<code>ble_media_hid.*</code>、<code>faces_gamepad.*</code>、<code>ui_lvgl.*</code>、<code>main.cpp</code> 與本手冊；完成 <code>espressif32@54.3.21</code> 首次編譯（<code>[SUCCESS]</code>）。</td>
+        <td>全文件初版建立</td>
+      </tr>
+      <tr>
+        <td>2026-11-26</td>
+        <td>升級為 Apple Music 風格 UI 與合併 <code>▶ / ❚❚</code> 動態切換鍵</td>
+        <td>改寫 <code>ui_lvgl.*</code> 與 <code>main.cpp</code>（Apple Music 漸層、唱片舞台＋5 段律動動畫、切歌滑動過場、<code>LV_EVENT_SHORT_CLICKED</code> / <code>LONG_PRESSED</code> 雙軌處理、膠囊音量條、預留 <code>setTrackMetadata()</code>）；增量編譯 <code>[SUCCESS]</code>。</td>
+        <td>當前任務範圍、關鍵決策、驗證狀態、歷次任務紀錄</td>
+      </tr>
+      <tr>
+        <td>2026-11-26</td>
+        <td>追加音量格數顯示與電池充電圖示</td>
+        <td>於 <code>ui_lvgl.*</code> 與 <code>main.cpp</code> 新增雙模式音量格數計數（Phone <code>0..15</code> / FiiO R7 <code>0..120</code>）與電池向量外框／色階／<code>M5.Power.isCharging()</code> 閃電充電標記；增量編譯 <code>[SUCCESS]</code>。</td>
+        <td>驗證狀態、歷次任務紀錄</td>
+      </tr>
+      <tr>
+        <td>2026-11-26</td>
+        <td>追加頂部設定齒輪圖示與螢幕亮度調整彈窗</td>
+        <td>於 <code>ui_lvgl.*</code> 與 <code>main.cpp</code> 新增頂部設定鈕（<code>LV_SYMBOL_SETTINGS</code>）、遮罩亮度彈窗（<code>- / +</code> 微調與 <code>DIM / MID / MAX</code> 預設），並修正操作喚醒僅在極暗（<code>&lt;= 15</code>）時觸發；增量編譯 <code>[SUCCESS]</code>。</td>
+        <td>驗證狀態、歷次任務紀錄</td>
+      </tr>
+      <tr>
+        <td>2026-11-26</td>
+        <td>補齊跨平台相容清單與 CoreS3 + Gamepad 圖示說明</td>
+        <td>於 <code>i_need_to_know.html</code> 與 <code>README.md</code> 新增支援平台／App 對照表、<code>&lt;svg&gt;</code> 硬體＋UI 完整標註圖解與日常操作 SOP（無程式碼變更）。</td>
+        <td>支援平台、硬體外觀圖解、歷次任務紀錄</td>
+      </tr>
+      <tr>
+        <td>2026-11-26</td>
+        <td>主標題改為 Now Playing、整合設定頁（R7 預設 / +1·+3·+5 / 數字鍵盤校準）與頂部對齊</td>
+        <td>更新 <code>ble_media_hid.h</code>、<code>ui_lvgl.*</code>、<code>main.cpp</code> 與 <code>README.md</code>（新增 Wi-Fi 雙向同步／官方封面／mDNS Next Step 規劃）；未校準前顯示 <code>- / +</code>，Key 入目前音量後顯示進度條；增量編譯 <code>[SUCCESS]</code>。</td>
+        <td>驗證狀態、歷次任務紀錄</td>
+      </tr>
+      <tr>
+        <td>2026-11-26</td>
+        <td>音量預設改回中間值（未輸入時顯示 Def 60/120 或 8/15）</td>
+        <td>更新 <code>main.cpp</code> 與 <code>ui_lvgl.cpp</code>：未連線或未手動輸入前採用預設中間值並持續顯示膠囊音量條與格數，Key 入現在值後即以校準值追蹤；增量編譯 <code>[SUCCESS]</code>。</td>
+        <td>驗證狀態、歷次任務紀錄</td>
+      </tr>
+      <tr>
+        <td>2026-11-26</td>
+        <td>全檔同步更新過時章節與 SVG 標註圖解</td>
+        <td>同步修正 <code>i_need_to_know.html</code> 內殘留舊圖示／文案（移除頂部 <code>PHONE</code> 膠囊、更新放大 <code>⚙</code>、主標題改 <code>Now Playing</code>、預設音量改 <code>VOL 60 / 120</code>、更新架構圖 <code>TCH</code> 與設定頁決策、補齊 Wi-Fi 雙向同步／官方封面／mDNS Next Step 規劃）。</td>
+        <td>當前任務範圍、硬體圖解 SVG、三分鐘導讀、系統架構、關鍵決策、驗證狀態、Next Step、歷次任務紀錄</td>
+      </tr>
+      <tr>
+        <td>2026-11-26</td>
+        <td>修復 Gamepad I2C 斷連漏按／連跳兩格與亮度 10% 步進顯示</td>
+        <td>於 <code>faces_gamepad.*</code> 補上 <code>M5.In_I2C.read(..., true)</code> NACK 與 8 次容錯／重試機制（縮短輪詢至 10 ms、去彈跳 15 ms）；將亮度改為 <code>10%..100%</code>（<code>±10%</code>）對應 PWM；增量編譯 <code>[SUCCESS]</code>。</td>
+        <td>關鍵決策、驗證狀態、歷次任務紀錄</td>
+      </tr>
+      <tr>
+        <td>2026-11-30</td>
+        <td>補充 PlatformIO 分層架構圖解、版本鎖定與多視窗快取衝突指南</td>
+        <td>新增內嵌 <code>&lt;svg&gt;</code> 四層架構與快取衝突視覺圖、ECU 類比對照表、本機三版本（<code>6.5.0</code> / <code>54.3.21</code> / <code>55.03.30</code>）風險整理與理解檢查題（無程式碼變更）。</td>
+        <td>PlatformIO 建置分層與版本鎖定指南、理解檢查、歷次任務紀錄</td>
+      </tr>
+      <tr>
+        <td>2026-11-30</td>
+        <td>實作三代 PlatformIO 框架完全隔離與跨版本連續編譯驗證</td>
+        <td>修復損毀的 <code>54.3.21</code> <code>framework-arduinoespressif32-libs</code>；將 <code>T-CAN485_Logger</code>（因 <code>TensorFlowLite_ESP32 @ 1.0.0</code> 需 IDF 4.4）與 <code>WeAct CAN485 DevBoard</code> 鎖定為 <code>6.5.0</code>；於 <code>Waveshare</code> 加上 <code>packages_dir = D:/pio_packages_55</code> 並修正 <code>penv</code> <code>esptool</code>＋<code>click&lt;8.2.0</code>；四案依序編譯全數 <code>[SUCCESS]</code>，確認共用 <code>libs</code> 零覆寫。</td>
+        <td>PlatformIO 建置分層與版本鎖定指南（SVG 與版本表）、歷次任務紀錄</td>
+      </tr>
+    </tbody>
+  </table>
+
+</div>
+</body>
+</html>
