@@ -12,7 +12,7 @@ struct UnitInfo {
   String id;
   String titleZh;
   String titleEn;
-  uint32_t colorRgb = 0x2563EB;
+  uint32_t colorRgb = 0xF472B6;
 };
 
 struct WordEntry {
@@ -55,15 +55,26 @@ class VocabStore {
 
   uint32_t totalXp() const { return totalXp_; }
   uint32_t streak() const { return streak_; }
-  uint8_t volumeLevel() const { return volumeLevel_; }
-  void setVolumeLevel(uint8_t level);
 
-  void saveProgress();
+  // 0..10 (0 = mute, 1..10 = 10 volume steps)
+  uint8_t volumeStep() const { return volumeStep_; }
+  void setVolumeStep(uint8_t step);
+
+  // 1..10 (10 brightness steps: 10%..100%)
+  uint8_t brightnessStep() const { return brightnessStep_; }
+  void setBrightnessStep(uint8_t step);
+  uint8_t brightnessPwm() const;
+
+  // Debounced NVS persistence so UI taps never stall on Flash writes
+  bool isDirty() const { return dirty_; }
+  void flushIfNeeded(uint32_t nowMs, bool force = false);
 
  private:
   void loadBuiltin();
   bool tryLoadFromSd(fs::FS* sdFs);
   void loadProgress();
+  void saveProgressNow();
+  void markDirty();
 
   std::vector<UnitInfo> units_;
   std::vector<WordEntry> words_;
@@ -71,7 +82,10 @@ class VocabStore {
   bool loadedFromSd_ = false;
   uint32_t totalXp_ = 0;
   uint32_t streak_ = 0;
-  uint8_t volumeLevel_ = 2;  // 0=mute, 1=med, 2=high
+  uint8_t volumeStep_ = 8;      // default 8/10
+  uint8_t brightnessStep_ = 7;  // default 7/10 (~75%)
+  bool dirty_ = false;
+  uint32_t lastDirtyMs_ = 0;
 };
 
 }  // namespace trainer

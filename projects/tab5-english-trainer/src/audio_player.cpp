@@ -3,6 +3,8 @@
 #include <M5Unified.h>
 #include <SD.h>
 #include <SPI.h>
+#include <cstdio>
+#include <cstring>
 #include <esp_heap_caps.h>
 #include <soc/soc_caps.h>
 
@@ -14,8 +16,11 @@
 namespace trainer {
 
 namespace {
-constexpr size_t kWavBufCapacity = 512 * 1024;  // 512 KB in PSRAM (~16 sec @ 16kHz 16-bit mono)
-constexpr uint8_t kVolumeTable[3] = {0, 155, 225};
+constexpr size_t kWavBufCapacity = 512 * 1024;  // 512 KB in PSRAM
+// 0 = mute, 1..10 = perceptual 10-step volume curve for Tab5 ES8388 speaker
+constexpr uint8_t kVolumeCurve[11] = {
+    0, 32, 56, 80, 104, 128, 152, 176, 200, 224, 248
+};
 }  // namespace
 
 fs::FS* AudioPlayer::mountCard() {
@@ -69,11 +74,12 @@ bool AudioPlayer::init() {
 
   auto spkCfg = M5.Speaker.config();
   spkCfg.task_priority = 4;
+  spkCfg.task_pinned_core = 1;
   M5.Speaker.config(spkCfg);
   if (!M5.Speaker.isRunning()) {
     M5.Speaker.begin();
   }
-  setVolumeLevel(volumeLevel_);
+  setVolumeStep(volumeStep_.load());
 
   card_ = mountCard();
   if (card_) {
@@ -81,48 +87,141 @@ bool AudioPlayer::init() {
     Serial.printf("[AUDIO] Offline audio pack: %s\n",
                   hasAudioPack_ ? "FOUND" : "NOT FOUND (/english_trainer/audio)");
   }
+
+  // Single-slot overwrite queue: rapid taps always play the latest requested sound immediately
+  cmdQueue_ = xQueueCreate(1, sizeof(AudioCmd));
+  if (cmdQueue_) {
+    xTaskCreatePinnedToCore(
+        workerEntry,
+        "AudioWorker",
+        6144,
+        this,
+        3,
+        &workerTask_,
+        1);  // Pinned to Core 1 so Core 0 UI/Touch never blocks on SD I/O
+  }
   return card_ != nullptr;
 }
 
-void AudioPlayer::setVolumeLevel(uint8_t level) {
-  volumeLevel_ = level > 2 ? 2 : level;
-  M5.Speaker.setVolume(kVolumeTable[volumeLevel_]);
+void AudioPlayer::setVolumeStep(uint8_t step) {
+  if (step > 10) step = 10;
+  volumeStep_.store(step);
+  M5.Speaker.setVolume(kVolumeCurve[step]);
+}
+
+void AudioPlayer::enqueue(const AudioCmd& cmd) {
+  if (!cmdQueue_) return;
+  xQueueOverwrite(cmdQueue_, &cmd);
 }
 
 void AudioPlayer::stop() {
-  if (M5.Speaker.isPlaying()) {
-    M5.Speaker.stop();
+  AudioCmd cmd;
+  cmd.type = CmdType::kStop;
+  enqueue(cmd);
+}
+
+void AudioPlayer::playWord(const String& wordId, bool slow) {
+  if (volumeStep_.load() == 0) return;
+  AudioCmd cmd;
+  cmd.type = CmdType::kWav;
+  cmd.fallbackFreq = slow ? 520 : 660;
+  cmd.fallbackMs = 70;
+  std::snprintf(cmd.path, sizeof(cmd.path), "/english_trainer/audio/%s%s.wav",
+                wordId.c_str(), slow ? "_slow" : "");
+  enqueue(cmd);
+}
+
+void AudioPlayer::playSentence(const String& wordId) {
+  if (volumeStep_.load() == 0) return;
+  AudioCmd cmd;
+  cmd.type = CmdType::kWav;
+  cmd.fallbackFreq = 587;
+  cmd.fallbackMs = 80;
+  std::snprintf(cmd.path, sizeof(cmd.path), "/english_trainer/audio/%s_sent.wav",
+                wordId.c_str());
+  enqueue(cmd);
+}
+
+void AudioPlayer::playSfxOk() {
+  if (volumeStep_.load() == 0) return;
+  AudioCmd cmd;
+  cmd.type = CmdType::kSfxOk;
+  cmd.fallbackFreq = 784;
+  cmd.fallbackMs = 80;
+  std::snprintf(cmd.path, sizeof(cmd.path), "/english_trainer/audio/sfx_ok.wav");
+  enqueue(cmd);
+}
+
+void AudioPlayer::playSfxErr() {
+  if (volumeStep_.load() == 0) return;
+  AudioCmd cmd;
+  cmd.type = CmdType::kSfxErr;
+  cmd.fallbackFreq = 262;
+  cmd.fallbackMs = 120;
+  std::snprintf(cmd.path, sizeof(cmd.path), "/english_trainer/audio/sfx_err.wav");
+  enqueue(cmd);
+}
+
+void AudioPlayer::playSfxWin() {
+  if (volumeStep_.load() == 0) return;
+  AudioCmd cmd;
+  cmd.type = CmdType::kSfxWin;
+  cmd.fallbackFreq = 1046;
+  cmd.fallbackMs = 160;
+  std::snprintf(cmd.path, sizeof(cmd.path), "/english_trainer/audio/sfx_win.wav");
+  enqueue(cmd);
+}
+
+void AudioPlayer::workerEntry(void* arg) {
+  static_cast<AudioPlayer*>(arg)->workerLoop();
+}
+
+void AudioPlayer::workerLoop() {
+  AudioCmd cmd;
+  for (;;) {
+    if (xQueueReceive(cmdQueue_, &cmd, portMAX_DELAY) != pdTRUE) {
+      continue;
+    }
+
+    if (cmd.type == CmdType::kStop) {
+      if (M5.Speaker.isPlaying()) {
+        M5.Speaker.stop();
+      }
+      continue;
+    }
+
+    if (volumeStep_.load() == 0) {
+      continue;
+    }
+
+    if (!playWavSync(cmd.path)) {
+      M5.Speaker.tone(cmd.fallbackFreq, cmd.fallbackMs);
+    }
   }
 }
 
-bool AudioPlayer::playWavFile(const String& path) {
-  if (volumeLevel_ == 0 || !card_ || !wavBuf_ || wavBufCap_ == 0) {
-    return false;
-  }
-  if (!card_->exists(path.c_str())) {
-    Serial.printf("[AUDIO] Missing WAV: %s\n", path.c_str());
+bool AudioPlayer::playWavSync(const char* path) {
+  if (!card_ || !wavBuf_ || wavBufCap_ == 0 || !path || path[0] == '\0') {
     return false;
   }
 
-  File f = card_->open(path.c_str(), FILE_READ);
+  File f = card_->open(path, FILE_READ);
   if (!f) {
     return false;
   }
 
   const size_t fileSize = f.size();
   if (fileSize < 44 || fileSize > wavBufCap_) {
-    Serial.printf("[AUDIO] Invalid WAV size (%u B) for %s\n",
-                  static_cast<unsigned>(fileSize), path.c_str());
     f.close();
     return false;
   }
 
-  // Stop any current playback before overwriting the shared PSRAM buffer.
+  // Stop any ongoing playback before reusing the PSRAM WAV buffer
   if (M5.Speaker.isPlaying()) {
     M5.Speaker.stop();
     const uint32_t t0 = millis();
-    while (M5.Speaker.isPlaying() && (millis() - t0) < 120) {
-      delay(2);
+    while (M5.Speaker.isPlaying() && (millis() - t0) < 80) {
+      vTaskDelay(1);
     }
   }
 
@@ -132,51 +231,8 @@ bool AudioPlayer::playWavFile(const String& path) {
     return false;
   }
 
+  M5.Speaker.setVolume(kVolumeCurve[volumeStep_.load()]);
   return M5.Speaker.playWav(wavBuf_, fileSize, 1, 0, true);
-}
-
-bool AudioPlayer::playWord(const String& wordId, bool slow) {
-  String path = "/english_trainer/audio/" + wordId + (slow ? "_slow.wav" : ".wav");
-  if (playWavFile(path)) {
-    return true;
-  }
-  // Gentle beep fallback if audio pack is not installed yet
-  if (volumeLevel_ > 0) {
-    M5.Speaker.tone(slow ? 520 : 660, 80);
-  }
-  return false;
-}
-
-bool AudioPlayer::playSentence(const String& wordId) {
-  String path = "/english_trainer/audio/" + wordId + "_sent.wav";
-  if (playWavFile(path)) {
-    return true;
-  }
-  if (volumeLevel_ > 0) {
-    M5.Speaker.tone(587, 90);
-  }
-  return false;
-}
-
-void AudioPlayer::playSfxOk() {
-  if (volumeLevel_ == 0) return;
-  if (!playWavFile("/english_trainer/audio/sfx_ok.wav")) {
-    M5.Speaker.tone(784, 90);
-  }
-}
-
-void AudioPlayer::playSfxErr() {
-  if (volumeLevel_ == 0) return;
-  if (!playWavFile("/english_trainer/audio/sfx_err.wav")) {
-    M5.Speaker.tone(262, 140);
-  }
-}
-
-void AudioPlayer::playSfxWin() {
-  if (volumeLevel_ == 0) return;
-  if (!playWavFile("/english_trainer/audio/sfx_win.wav")) {
-    M5.Speaker.tone(1046, 180);
-  }
 }
 
 }  // namespace trainer
