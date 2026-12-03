@@ -313,6 +313,9 @@ void VocabStore::loadGlobalPrefs() {
   if (volumeStep_ > 10) volumeStep_ = 8;
   brightnessStep_ = prefs.getUChar("bri10", 7);
   if (brightnessStep_ < 1 || brightnessStep_ > 10) brightnessStep_ = 7;
+  autoRotate_ = prefs.getBool("auto_rot", true);
+  screenRotation_ = prefs.getUChar("scr_rot", 3);
+  if (screenRotation_ != 1 && screenRotation_ != 3) screenRotation_ = 3;
   savedActivePackId_ = prefs.getString("pack_id", "moe_g5");
   prefs.end();
 }
@@ -355,6 +358,8 @@ void VocabStore::saveAllNow() {
       prefs.putUInt("streak", streak_);
       prefs.putUChar("vol10", volumeStep_);
       prefs.putUChar("bri10", brightnessStep_);
+      prefs.putBool("auto_rot", autoRotate_);
+      prefs.putUChar("scr_rot", screenRotation_);
       prefs.putString("pack_id", packs_[activePackIdx_].id);
       prefs.end();
     }
@@ -476,6 +481,16 @@ void VocabStore::setBrightnessStep(uint8_t step) {
 uint8_t VocabStore::brightnessPwm() const {
   const uint8_t idx = (brightnessStep_ >= 1 && brightnessStep_ <= 10) ? (brightnessStep_ - 1) : 6;
   return kBrightnessPwmTable[idx];
+}
+
+void VocabStore::setAutoRotate(bool enabled) {
+  autoRotate_ = enabled;
+  markDirty();
+}
+
+void VocabStore::setScreenRotation(uint8_t rot) {
+  screenRotation_ = (rot == 1) ? 1 : 3;
+  markDirty();
 }
 
 }  // namespace trainer

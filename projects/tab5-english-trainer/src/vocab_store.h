@@ -81,6 +81,12 @@ class VocabStore {
   void setBrightnessStep(uint8_t step);
   uint8_t brightnessPwm() const;
 
+  // Screen rotation (1 or 3, default 3 to match M5Launcher) & IMU auto-rotate
+  bool autoRotate() const { return autoRotate_; }
+  void setAutoRotate(bool enabled);
+  uint8_t screenRotation() const { return screenRotation_; }
+  void setScreenRotation(uint8_t rot);
+
   // Debounced NVS persistence so UI taps never stall on Flash writes
   bool isDirty() const { return dirty_; }
   void flushIfNeeded(uint32_t nowMs, bool force = false);
@@ -109,6 +115,8 @@ class VocabStore {
   uint32_t streak_ = 0;
   uint8_t volumeStep_ = 8;
   uint8_t brightnessStep_ = 7;
+  bool autoRotate_ = true;
+  uint8_t screenRotation_ = 3;  // Default 3 to match M5Launcher landscape orientation
   bool dirty_ = false;
   uint32_t lastDirtyMs_ = 0;
 };
