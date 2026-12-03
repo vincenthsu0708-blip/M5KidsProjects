@@ -253,6 +253,8 @@ enum ActionId : int {
   kActStepVolume,
   kActSetBrightness,
   kActStepBrightness,
+  kActToggleAutoRotate,
+  kActManualFlip,
   kActPetBunny,
   kActHomePrevPage,
   kActHomeNextPage,
@@ -279,7 +281,16 @@ enum ActionId : int {
   kActRetryQuiz,
 };
 
-M5Canvas canvas(&M5.Display);
+enum class DirtyMode : uint8_t {
+  kNone = 0,
+  kFull = 1,
+  kModalOnly = 2,
+  kHomeCarousel = 3,
+  kHomeBunny = 4,
+};
+
+// Direct MIPI-DSI rendering (avoids slow 1280x720 90-degree software sprite transpose!)
+auto& canvas = M5.Display;
 trainer::AudioPlayer audioPlayer;
 trainer::VocabStore store;
 trainer::QuizEngine quiz;
@@ -287,14 +298,21 @@ Tab5BatteryMonitor batteryMonitor;
 
 Screen currentScreen = Screen::kHome;
 OverlayModal activeModal = OverlayModal::kNone;
-bool uiDirty = true;
-bool headerOnlyDirty = false;
+DirtyMode dirtyMode = DirtyMode::kFull;
+bool headerBatteryDirty = false;
 std::vector<HitZone> hitZones;
 
 size_t homePage = 0;
 size_t activeUnitIdx = 0;
 bool isMistakeSession = false;
 trainer::QuizMode lastQuizMode = trainer::QuizMode::kMixed;
+
+// Lightweight BMI270 auto-rotate state (polls every 350 ms, <0.2 ms I2C, zero lag)
+constexpr uint32_t kImuPollMs = 350;
+uint32_t lastImuPollMs = 0;
+uint8_t currentRot = 3;  // Default 3 matches M5Launcher landscape orientation
+uint8_t pendingRot = 3;
+uint8_t pendingRotStreak = 0;
 
 // Cute Mimi Bunny interactive quotes
 constexpr const char* kBunnyQuotes[5] = {
@@ -333,9 +351,10 @@ size_t homeTotalPages() {
   return std::max<size_t>(1, (n + kUnitsPerPage - 1) / kUnitsPerPage);
 }
 
-// Cute multi-color pastel polka-dot background with sparkles
-void drawKawaiiBg() {
-  canvas.fillScreen(rgb(kColBg));
+// Cute multi-color pastel polka-dot background (supports clipped partial regions!)
+void drawKawaiiBgRect(int rx, int ry, int rw, int rh) {
+  canvas.setClipRect(rx, ry, rw, rh);
+  canvas.fillRect(rx, ry, rw, rh, rgb(kColBg));
   static const uint32_t kDotColors[5] = {
       0xFCE1EE, 0xEDE9FE, 0xE0F2FE, 0xFEF3C7, 0xDCFCE7
   };
@@ -343,11 +362,18 @@ void drawKawaiiBg() {
   for (int y = 114; y < kScreenH; y += 58) {
     const int offset = ((y / 58) % 2) * 34;
     for (int x = 22 + offset; x < kScreenW; x += 68) {
-      const int r = (idx % 3 == 0) ? 7 : 4;
-      canvas.fillCircle(x, y, r, rgb(kDotColors[idx % 5]));
+      if (x + 10 >= rx && x - 10 < rx + rw && y + 10 >= ry && y - 10 < ry + rh) {
+        const int r = (idx % 3 == 0) ? 7 : 4;
+        canvas.fillCircle(x, y, r, rgb(kDotColors[idx % 5]));
+      }
       ++idx;
     }
   }
+  canvas.clearClipRect();
+}
+
+void drawKawaiiBg() {
+  drawKawaiiBgRect(0, 0, kScreenW, kScreenH);
 }
 
 void drawButton3D(int x, int y, int w, int h, uint32_t faceCol, uint32_t shadowCol,
@@ -602,6 +628,135 @@ void renderHomeHeader() {
   addHit(1080, 16, 176, 58, kActOpenSettingsModal);
 }
 
+void renderHomeBunnyArea(bool clearFirst) {
+  const int lx = 24;
+  const int ly = 112;
+  const int lw = 286;
+  if (clearFirst) {
+    canvas.fillRect(lx + 12, ly + 12, lw - 24, 274, rgb(kColCard));
+  }
+  // Speech bubble above Mimi Bunny
+  drawPill(lx + 18, ly + 18, lw - 36, 58, kColPinkBg, kColPink, 20);
+  drawTextCentered(kBunnyQuotes[bunnyQuoteIdx], lx + lw / 2, ly + 47,
+                   &fonts::efontTW_24_b, 1.15f, kColPinkDark);
+
+  // Large Mimi Bunny (r = 54 px!) - tappable for fun interaction
+  drawKawaiiBunny(lx + lw / 2, ly + 206, 54, true, bunnyWink);
+  if (!clearFirst) {
+    addHit(lx + 24, ly + 86, lw - 48, 194, kActPetBunny);
+  }
+}
+
+void renderHomeCarouselArea(bool clearBgFirst) {
+  if (clearBgFirst) {
+    drawKawaiiBgRect(314, kTopBarH, kScreenW - 314, kScreenH - kTopBarH);
+  }
+  const size_t totalPages = homeTotalPages();
+  if (homePage >= totalPages) homePage = totalPages - 1;
+
+  // Big Round Left / Right Page Arrows
+  const int arrowR = 34;
+  const int leftArrowCx = 352;
+  const int rightArrowCx = 1236;
+  const int arrowCy = 374;
+
+  const bool canPrev = (homePage > 0);
+  const bool canNext = (homePage + 1 < totalPages);
+
+  canvas.fillCircle(leftArrowCx, arrowCy + 4, arrowR, rgb(canPrev ? kColPinkDark : 0xD8C6D0));
+  canvas.fillCircle(leftArrowCx, arrowCy, arrowR, rgb(canPrev ? kColPink : 0xF1E4EC));
+  drawTextCentered("<", leftArrowCx - 2, arrowCy, &fonts::FreeSansBold24pt7b, 1.0f, 0xFFFFFF);
+  if (canPrev) {
+    addHit(leftArrowCx - arrowR - 8, arrowCy - arrowR - 20, arrowR * 2 + 16, arrowR * 2 + 40,
+           kActHomePrevPage);
+  }
+
+  canvas.fillCircle(rightArrowCx, arrowCy + 4, arrowR, rgb(canNext ? kColPinkDark : 0xD8C6D0));
+  canvas.fillCircle(rightArrowCx, arrowCy, arrowR, rgb(canNext ? kColPink : 0xF1E4EC));
+  drawTextCentered(">", rightArrowCx + 2, arrowCy, &fonts::FreeSansBold24pt7b, 1.0f, 0xFFFFFF);
+  if (canNext) {
+    addHit(rightArrowCx - arrowR - 8, arrowCy - arrowR - 20, arrowR * 2 + 16, arrowR * 2 + 40,
+           kActHomeNextPage);
+  }
+
+  // 2x2 Spacious Unit Cards (each 386 x 246 px!)
+  const int gridX = 400;
+  const int gridY = 114;
+  const int gapX = 22;
+  const int gapY = 24;
+  const int cardW = 386;
+  const int cardH = 246;
+
+  const size_t firstUnit = homePage * kUnitsPerPage;
+  const size_t endUnit = std::min(store.unitCount(), firstUnit + kUnitsPerPage);
+
+  for (size_t uIdx = firstUnit; uIdx < endUnit; ++uIdx) {
+    const size_t slot = uIdx - firstUnit;
+    const int col = static_cast<int>(slot % 2);
+    const int row = static_cast<int>(slot / 2);
+    const int x = gridX + col * (cardW + gapX);
+    const int y = gridY + row * (cardH + gapY);
+
+    const trainer::UnitInfo& u = store.unit(uIdx);
+    const auto uWords = store.wordsInUnit(uIdx);
+    const size_t totalW = uWords.size();
+    const size_t masteredW = store.masteredCountInUnit(uIdx);
+    const int pct = totalW > 0 ? static_cast<int>((masteredW * 100) / totalW) : 0;
+
+    drawSoftCard(x, y, cardW, cardH, kColCard, kColCardBorder, 28, 3);
+
+    canvas.fillRoundRect(x + 3, y + 3, cardW - 6, 74, 25, rgb(u.colorRgb));
+    canvas.fillRect(x + 3, y + 50, cardW - 6, 27, rgb(u.colorRgb));
+    canvas.fillCircle(x + 26, y + 24, 5, rgb(0xFFFFFF));
+    canvas.fillCircle(x + 42, y + 36, 3, rgb(0xFFFFFF));
+    canvas.fillCircle(x + cardW - 26, y + 24, 5, rgb(0xFFFFFF));
+    canvas.fillCircle(x + cardW - 42, y + 36, 3, rgb(0xFFFFFF));
+
+    drawTextCentered("UNIT " + String(uIdx + 1) + "  -  " + u.titleEn,
+                     x + cardW / 2, y + 40, &fonts::FreeSansBold12pt7b, 1.05f, 0xFFFFFF);
+
+    drawTextCentered(u.titleZh, x + cardW / 2, y + 126, &fonts::efontTW_24_b, 1.75f, kColInk);
+
+    const int stars = (pct >= 90) ? 3 : (pct >= 50 ? 2 : (pct >= 20 ? 1 : 0));
+    for (int s = 0; s < 3; ++s) {
+      drawStarIcon(x + 76 + s * 40, y + 182, 15, s < stars ? kColHoney : 0xF3E4EC);
+    }
+    drawTextLeft(String(masteredW) + " / " + String(totalW) + " 字",
+                 x + 220, y + 182, &fonts::efontTW_24_b, 1.15f, kColMuted);
+
+    const int barX = x + 28;
+    const int barY = y + 212;
+    const int barW = cardW - 56;
+    canvas.fillRoundRect(barX, barY, barW, 18, 9, rgb(0xF8E4EE));
+    if (pct > 0) {
+      const int fillW = std::max(18, (barW * pct) / 100);
+      canvas.fillRoundRect(barX, barY, fillW, 18, 9, rgb(u.colorRgb));
+    }
+
+    addHit(x, y, cardW, cardH, kActOpenUnit, static_cast<int>(uIdx));
+  }
+
+  // Bottom Pastel Page Indicator Dots (● ○ ○) + page number
+  const int dotsY = 668;
+  const int dotsCenterX = 794;
+  const int dotSpacing = 44;
+  const int startDotX = dotsCenterX - static_cast<int>((totalPages - 1) * dotSpacing) / 2;
+
+  for (size_t p = 0; p < totalPages; ++p) {
+    const int dx = startDotX + static_cast<int>(p) * dotSpacing;
+    if (p == homePage) {
+      canvas.fillRoundRect(dx - 18, dotsY - 10, 36, 20, 10, rgb(kColPink));
+    } else {
+      canvas.fillCircle(dx, dotsY, 10, rgb(0xE8C9D8));
+    }
+    addHit(dx - 20, dotsY - 22, 40, 44, kActHomeGotoPage, static_cast<int>(p));
+  }
+
+  drawTextLeft("第 " + String(homePage + 1) + " / " + String(totalPages) + " 頁（可左右滑動）",
+               startDotX + static_cast<int>(totalPages) * dotSpacing + 16, dotsY,
+               &fonts::efontTW_24_b, 1.0f, kColMuted);
+}
+
 void renderHome() {
   drawKawaiiBg();
   renderHomeHeader();
@@ -612,15 +767,7 @@ void renderHome() {
   const int lw = 286;
   const int lh = 584;
   drawSoftCard(lx, ly, lw, lh, kColCard, kColCardBorder, 28, 3);
-
-  // Speech bubble above Mimi Bunny
-  drawPill(lx + 18, ly + 18, lw - 36, 58, kColPinkBg, kColPink, 20);
-  drawTextCentered(kBunnyQuotes[bunnyQuoteIdx], lx + lw / 2, ly + 47,
-                   &fonts::efontTW_24_b, 1.15f, kColPinkDark);
-
-  // Large Mimi Bunny (r = 54 px!) - tappable for fun interaction
-  drawKawaiiBunny(lx + lw / 2, ly + 206, 54, true, bunnyWink);
-  addHit(lx + 24, ly + 86, lw - 48, 194, kActPetBunny);
+  renderHomeBunnyArea(false);
 
   // Audio Pack ready indicator badge
   if (audioPlayer.hasAudioPack()) {
@@ -653,115 +800,7 @@ void renderHome() {
     addHit(lx + 20, ly + 486, lw - 40, 74, kActMistakes);
   }
 
-  // ---- RIGHT AREA: 2x2 Large Spacious Unit Cards + Round ◀/▶ Arrows + Page Dots ----
-  const size_t totalPages = homeTotalPages();
-  if (homePage >= totalPages) homePage = totalPages - 1;
-
-  // Big Round Left / Right Page Arrows
-  const int arrowR = 34;
-  const int leftArrowCx = 352;
-  const int rightArrowCx = 1236;
-  const int arrowCy = 374;
-
-  const bool canPrev = (homePage > 0);
-  const bool canNext = (homePage + 1 < totalPages);
-
-  canvas.fillCircle(leftArrowCx, arrowCy + 4, arrowR, rgb(canPrev ? kColPinkDark : 0xD8C6D0));
-  canvas.fillCircle(leftArrowCx, arrowCy, arrowR, rgb(canPrev ? kColPink : 0xF1E4EC));
-  drawTextCentered("<", leftArrowCx - 2, arrowCy, &fonts::FreeSansBold24pt7b, 1.0f, 0xFFFFFF);
-  if (canPrev) {
-    addHit(leftArrowCx - arrowR - 8, arrowCy - arrowR - 20, arrowR * 2 + 16, arrowR * 2 + 40,
-           kActHomePrevPage);
-  }
-
-  canvas.fillCircle(rightArrowCx, arrowCy + 4, arrowR, rgb(canNext ? kColPinkDark : 0xD8C6D0));
-  canvas.fillCircle(rightArrowCx, arrowCy, arrowR, rgb(canNext ? kColPink : 0xF1E4EC));
-  drawTextCentered(">", rightArrowCx + 2, arrowCy, &fonts::FreeSansBold24pt7b, 1.0f, 0xFFFFFF);
-  if (canNext) {
-    addHit(rightArrowCx - arrowR - 8, arrowCy - arrowR - 20, arrowR * 2 + 16, arrowR * 2 + 40,
-           kActHomeNextPage);
-  }
-
-  // 2x2 Spacious Unit Cards (each 386 x 244 px!)
-  const int gridX = 400;
-  const int gridY = 114;
-  const int gapX = 22;
-  const int gapY = 24;
-  const int cardW = 386;
-  const int cardH = 246;
-
-  const size_t firstUnit = homePage * kUnitsPerPage;
-  const size_t endUnit = std::min(store.unitCount(), firstUnit + kUnitsPerPage);
-
-  for (size_t uIdx = firstUnit; uIdx < endUnit; ++uIdx) {
-    const size_t slot = uIdx - firstUnit;
-    const int col = static_cast<int>(slot % 2);
-    const int row = static_cast<int>(slot / 2);
-    const int x = gridX + col * (cardW + gapX);
-    const int y = gridY + row * (cardH + gapY);
-
-    const trainer::UnitInfo& u = store.unit(uIdx);
-    const auto uWords = store.wordsInUnit(uIdx);
-    const size_t totalW = uWords.size();
-    const size_t masteredW = store.masteredCountInUnit(uIdx);
-    const int pct = totalW > 0 ? static_cast<int>((masteredW * 100) / totalW) : 0;
-
-    drawSoftCard(x, y, cardW, cardH, kColCard, kColCardBorder, 28, 3);
-
-    // Colorful Macaron Header Ribbon with cute white polka dots
-    canvas.fillRoundRect(x + 3, y + 3, cardW - 6, 74, 25, rgb(u.colorRgb));
-    canvas.fillRect(x + 3, y + 50, cardW - 6, 27, rgb(u.colorRgb));
-    canvas.fillCircle(x + 26, y + 24, 5, rgb(0xFFFFFF));
-    canvas.fillCircle(x + 42, y + 36, 3, rgb(0xFFFFFF));
-    canvas.fillCircle(x + cardW - 26, y + 24, 5, rgb(0xFFFFFF));
-    canvas.fillCircle(x + cardW - 42, y + 36, 3, rgb(0xFFFFFF));
-
-    drawTextCentered("UNIT " + String(uIdx + 1) + "  -  " + u.titleEn,
-                     x + cardW / 2, y + 40, &fonts::FreeSansBold12pt7b, 1.05f, 0xFFFFFF);
-
-    // BIG readable Chinese Unit Title (1.75x = 42 px!)
-    drawTextCentered(u.titleZh, x + cardW / 2, y + 126, &fonts::efontTW_24_b, 1.75f, kColInk);
-
-    // 3 Big Golden Stars + Word Count
-    const int stars = (pct >= 90) ? 3 : (pct >= 50 ? 2 : (pct >= 20 ? 1 : 0));
-    for (int s = 0; s < 3; ++s) {
-      drawStarIcon(x + 76 + s * 40, y + 182, 15, s < stars ? kColHoney : 0xF3E4EC);
-    }
-    drawTextLeft(String(masteredW) + " / " + String(totalW) + " 字",
-                 x + 220, y + 182, &fonts::efontTW_24_b, 1.15f, kColMuted);
-
-    // Thick Cute Progress Bar
-    const int barX = x + 28;
-    const int barY = y + 212;
-    const int barW = cardW - 56;
-    canvas.fillRoundRect(barX, barY, barW, 18, 9, rgb(0xF8E4EE));
-    if (pct > 0) {
-      const int fillW = std::max(18, (barW * pct) / 100);
-      canvas.fillRoundRect(barX, barY, fillW, 18, 9, rgb(u.colorRgb));
-    }
-
-    addHit(x, y, cardW, cardH, kActOpenUnit, static_cast<int>(uIdx));
-  }
-
-  // Bottom Pastel Page Indicator Dots (● ○ ○) + page number
-  const int dotsY = 668;
-  const int dotsCenterX = 794;
-  const int dotSpacing = 44;
-  const int startDotX = dotsCenterX - static_cast<int>((totalPages - 1) * dotSpacing) / 2;
-
-  for (size_t p = 0; p < totalPages; ++p) {
-    const int dx = startDotX + static_cast<int>(p) * dotSpacing;
-    if (p == homePage) {
-      canvas.fillRoundRect(dx - 18, dotsY - 10, 36, 20, 10, rgb(kColPink));
-    } else {
-      canvas.fillCircle(dx, dotsY, 10, rgb(0xE8C9D8));
-    }
-    addHit(dx - 20, dotsY - 22, 40, 44, kActHomeGotoPage, static_cast<int>(p));
-  }
-
-  drawTextLeft("第 " + String(homePage + 1) + " / " + String(totalPages) + " 頁（可左右滑動）",
-               startDotX + static_cast<int>(totalPages) * dotSpacing + 16, dotsY,
-               &fonts::efontTW_24_b, 1.0f, kColMuted);
+  renderHomeCarouselArea(false);
 }
 
 // ========================== SCREEN 2: UNIT HUB ==========================
@@ -1325,35 +1364,52 @@ void renderModalOverlay() {
     addHit(kScreenW / 2 - 160, my + 254, 320, 82, kActCloseModal);
   } else if (activeModal == OverlayModal::kSettings) {
     const int mx = 96;
-    const int my = 80;
+    const int my = 46;
     const int mw = 1088;
-    const int mh = 560;
+    const int mh = 628;
     drawSoftCard(mx, my, mw, mh, kColCard, kColPink, 32, 4);
     addHit(mx, my, mw, mh, kActNone);
 
-    canvas.fillRoundRect(mx + 4, my + 4, mw - 8, 80, 28, rgb(kColPink));
-    canvas.fillRect(mx + 4, my + 54, mw - 8, 30, rgb(kColPink));
-    drawGearIcon(mx + 50, my + 44, 14, 0xFFFFFF);
-    drawTextLeft("系統設定（調整後自動記憶）", mx + 82, my + 44,
-                 &fonts::efontTW_24_b, 1.48f, 0xFFFFFF);
+    canvas.fillRoundRect(mx + 4, my + 4, mw - 8, 76, 28, rgb(kColPink));
+    canvas.fillRect(mx + 4, my + 52, mw - 8, 28, rgb(kColPink));
+    drawGearIcon(mx + 50, my + 42, 14, 0xFFFFFF);
+    drawTextLeft("系統設定（調整後自動記憶）", mx + 82, my + 42,
+                 &fonts::efontTW_24_b, 1.45f, 0xFFFFFF);
 
+    // Row 1: Brightness (10 steps)
     const uint8_t bri = store.brightnessStep();
-    drawSunIcon(mx + 54, my + 130, 16, kColPeach);
+    drawSunIcon(mx + 54, my + 118, 15, kColPeach);
     drawTextLeft("螢幕亮度：" + String(bri * 10) + "%（第 " + String(bri) + " / 10 格）",
-                 mx + 90, my + 130, &fonts::efontTW_24_b, 1.35f, kColInk);
-    drawTenStepRow(mx + 76, my + 170, bri, false, kColPeach, kColPeachDark,
+                 mx + 90, my + 118, &fonts::efontTW_24_b, 1.32f, kColInk);
+    drawTenStepRow(mx + 76, my + 150, bri, false, kColPeach, kColPeachDark,
                    kActSetBrightness, kActStepBrightness);
 
+    // Row 2: Volume (10 steps)
     const uint8_t vol = store.volumeStep();
-    drawSpeakerIcon(mx + 54, my + 302, 2, kColSkyDark);
+    drawSpeakerIcon(mx + 54, my + 272, 2, kColSkyDark);
     drawTextLeft("喇叭音量：" + (vol == 0 ? String("靜音") : (String(vol) + " / 10 格")),
-                 mx + 90, my + 302, &fonts::efontTW_24_b, 1.35f, kColInk);
-    drawTenStepRow(mx + 42, my + 340, vol, true, kColSky, kColSkyDark,
+                 mx + 90, my + 272, &fonts::efontTW_24_b, 1.32f, kColInk);
+    drawTenStepRow(mx + 42, my + 304, vol, true, kColSky, kColSkyDark,
                    kActSetVolume, kActStepVolume);
 
-    drawButton3D(kScreenW / 2 - 170, my + 450, 340, 82, kColMint, kColMintDark, 22);
-    drawTextCentered("完成並記憶設定", kScreenW / 2, my + 491, &fonts::efontTW_24_b, 1.38f, 0xFFFFFF);
-    addHit(kScreenW / 2 - 170, my + 450, 340, 82, kActCloseModal);
+    // Row 3: Auto-Rotate Toggle + Manual 180-deg Flip
+    const bool autoRot = store.autoRotate();
+    drawButton3D(mx + 64, my + 414, 460, 78,
+                 autoRot ? kColLav : 0xE2D5DC,
+                 autoRot ? kColLavDark : 0xC4B5BE, 20);
+    drawTextCentered(autoRot ? "陀螺儀自動旋轉：開" : "陀螺儀自動旋轉：關",
+                     mx + 294, my + 453, &fonts::efontTW_24_b, 1.28f, 0xFFFFFF);
+    addHit(mx + 64, my + 414, 460, 78, kActToggleAutoRotate);
+
+    drawButton3D(mx + 564, my + 414, 460, 78, kColSky, kColSkyDark, 20);
+    drawTextCentered("手動翻轉螢幕 180 度", mx + 794, my + 453,
+                     &fonts::efontTW_24_b, 1.28f, 0xFFFFFF);
+    addHit(mx + 564, my + 414, 460, 78, kActManualFlip);
+
+    // Done button
+    drawButton3D(kScreenW / 2 - 170, my + 520, 340, 80, kColMint, kColMintDark, 22);
+    drawTextCentered("完成並記憶設定", kScreenW / 2, my + 560, &fonts::efontTW_24_b, 1.38f, 0xFFFFFF);
+    addHit(kScreenW / 2 - 170, my + 520, 340, 80, kActCloseModal);
   } else if (activeModal == OverlayModal::kBookshelf) {
     const int mx = 110;
     const int my = 76;
@@ -1368,7 +1424,6 @@ void renderModalOverlay() {
     drawTextLeft("課程書架（切換年級 / 教科書版本）", mx + 80, my + 44,
                  &fonts::efontTW_24_b, 1.45f, 0xFFFFFF);
 
-    // List up to 4 course packs cleanly in 2x2 cards
     const size_t nPacks = std::min<size_t>(store.packCount(), 4);
     for (size_t i = 0; i < nPacks; ++i) {
       const auto& pk = store.pack(i);
@@ -1392,7 +1447,6 @@ void renderModalOverlay() {
       addHit(px, py, pw, ph, kActSelectPack, static_cast<int>(i));
     }
 
-    // Extensibility hint for Grade 6 / 康軒 / 翰林 / 何嘉仁 / 南一
     drawPill(mx + 36, my + 398, mw - 72, 62, kColSkyBg, kColSky, 18);
     drawTextCentered("擴充提示：將小六 / 康軒 / 翰林 / 何嘉仁教材放進 SD 卡 /english_trainer/ 即自動顯示！",
                      kScreenW / 2, my + 429, &fonts::efontTW_24_b, 0.98f, kColSkyDark);
@@ -1403,8 +1457,9 @@ void renderModalOverlay() {
   }
 }
 
-void renderCurrentScreen() {
+void renderFullScreen() {
   hitZones.clear();
+  M5.Display.startWrite();
   switch (currentScreen) {
     case Screen::kHome:
       renderHome();
@@ -1425,50 +1480,140 @@ void renderCurrentScreen() {
   if (activeModal != OverlayModal::kNone) {
     renderModalOverlay();
   }
-  canvas.pushSprite(0, 0);
-  uiDirty = false;
-  headerOnlyDirty = false;
+  M5.Display.endWrite();
+  dirtyMode = DirtyMode::kNone;
+  headerBatteryDirty = false;
 }
 
-void renderHeaderPartial() {
-  if (activeModal != OverlayModal::kNone || currentScreen == Screen::kResult) {
-    headerOnlyDirty = false;
+void renderModalOnly() {
+  if (activeModal == OverlayModal::kNone) {
+    renderFullScreen();
     return;
   }
+  M5.Display.startWrite();
+  renderModalOverlay();
+  M5.Display.endWrite();
+  dirtyMode = DirtyMode::kNone;
+}
+
+void renderHomeCarouselPartial() {
+  if (currentScreen != Screen::kHome || activeModal != OverlayModal::kNone) {
+    renderFullScreen();
+    return;
+  }
+  // Remove old right-side carousel hit zones while keeping header & left sidebar hit zones intact
+  hitZones.erase(
+      std::remove_if(hitZones.begin(), hitZones.end(), [](const HitZone& hz) {
+        return hz.id == kActOpenUnit || hz.id == kActHomePrevPage ||
+               hz.id == kActHomeNextPage || hz.id == kActHomeGotoPage;
+      }),
+      hitZones.end());
+
+  M5.Display.startWrite();
+  renderHomeCarouselArea(true);
+  M5.Display.endWrite();
+  dirtyMode = DirtyMode::kNone;
+}
+
+void renderHomeBunnyPartial() {
+  if (currentScreen != Screen::kHome || activeModal != OverlayModal::kNone) {
+    renderFullScreen();
+    return;
+  }
+  M5.Display.startWrite();
+  renderHomeBunnyArea(true);
+  M5.Display.endWrite();
+  dirtyMode = DirtyMode::kNone;
+}
+
+void renderHeaderBatteryPartial() {
+  headerBatteryDirty = false;
+  if (activeModal != OverlayModal::kNone || currentScreen == Screen::kResult) {
+    return;
+  }
+  M5.Display.startWrite();
   switch (currentScreen) {
     case Screen::kHome:
-      renderHomeHeader();
+      drawBatteryPill(706, 16, 178, 58);
       break;
     case Screen::kUnitHub:
-      renderUnitHubHeader();
-      break;
     case Screen::kFlashcard:
-      renderFlashcardHeader();
+      drawBatteryPill(894, 16, 178, 58);
       break;
     case Screen::kQuiz:
-      renderQuizHeader();
+      drawBatteryPill(962, 16, 154, 58);
       break;
     default:
-      headerOnlyDirty = false;
-      return;
+      break;
   }
-  M5.Display.setClipRect(0, 0, kScreenW, kTopBarH);
-  canvas.pushSprite(0, 0);
-  M5.Display.clearClipRect();
-  headerOnlyDirty = false;
+  M5.Display.endWrite();
+}
+
+void applyScreenRotation(uint8_t newRot, bool savePref) {
+  if (newRot != 1 && newRot != 3) return;
+  if (newRot == currentRot) return;
+  currentRot = newRot;
+  if (savePref) {
+    store.setScreenRotation(currentRot);
+  }
+  // Hide brief clear during 180-deg flip, redraw cleanly, then restore brightness
+  M5.Display.setBrightness(0);
+  M5.Display.setRotation(currentRot);
+  renderFullScreen();
+  M5.Display.setBrightness(store.brightnessPwm());
+}
+
+void pollAutoRotate(uint32_t nowMs) {
+  if (!store.autoRotate() || !M5.Imu.isEnabled()) return;
+  if ((nowMs - lastImuPollMs) < kImuPollMs) return;
+  lastImuPollMs = nowMs;
+
+  float ax = 0.0f, ay = 0.0f, az = 0.0f;
+  if (!M5.Imu.getAccel(&ax, &ay, &az)) return;
+
+  // Ignore when tablet is lying nearly flat on a desk
+  if (std::fabs(az) > 0.78f) {
+    pendingRotStreak = 0;
+    return;
+  }
+
+  // Landscape orientation on Tab5 (native portrait 720x1280): gravity aligns along X axis
+  uint8_t detected = currentRot;
+  if (ax > 0.58f) {
+    detected = 3;
+  } else if (ax < -0.58f) {
+    detected = 1;
+  } else {
+    pendingRotStreak = 0;
+    return;
+  }
+
+  if (detected != currentRot) {
+    if (detected == pendingRot) {
+      if (++pendingRotStreak >= 2) {
+        pendingRotStreak = 0;
+        applyScreenRotation(detected, true);
+      }
+    } else {
+      pendingRot = detected;
+      pendingRotStreak = 1;
+    }
+  } else {
+    pendingRotStreak = 0;
+  }
 }
 
 void openFlashcardsForActiveUnit() {
   cardList = isMistakeSession ? store.mistakeWords() : store.wordsInUnit(activeUnitIdx);
   if (cardList.empty()) {
     currentScreen = Screen::kHome;
-    uiDirty = true;
+    dirtyMode = DirtyMode::kFull;
     return;
   }
   cardPos = 0;
   revealedChinese = false;
   currentScreen = Screen::kFlashcard;
-  uiDirty = true;
+  dirtyMode = DirtyMode::kFull;
   audioPlayer.playWord(store.word(cardList[cardPos]).id, false);
 }
 
@@ -1477,12 +1622,12 @@ void startQuizWithMode(trainer::QuizMode mode) {
   auto pool = isMistakeSession ? store.mistakeWords() : store.wordsInUnit(activeUnitIdx);
   if (pool.empty()) {
     currentScreen = Screen::kHome;
-    uiDirty = true;
+    dirtyMode = DirtyMode::kFull;
     return;
   }
   quiz.startSession(store, pool, mode, 10);
   currentScreen = Screen::kQuiz;
-  uiDirty = true;
+  dirtyMode = DirtyMode::kFull;
   if (quiz.isActive() && quiz.current().kind == trainer::QuestionKind::kListenPickWord) {
     audioPlayer.playWord(store.word(quiz.current().wordIdx).id, false);
   }
@@ -1498,7 +1643,7 @@ void applyVolume(int nextVol) {
   } else {
     audioPlayer.stop();
   }
-  uiDirty = true;
+  dirtyMode = (activeModal != OverlayModal::kNone) ? DirtyMode::kModalOnly : DirtyMode::kFull;
 }
 
 void applyBrightness(int nextBri) {
@@ -1506,7 +1651,7 @@ void applyBrightness(int nextBri) {
   if (nextBri > 10) nextBri = 10;
   store.setBrightnessStep(static_cast<uint8_t>(nextBri));
   M5.Display.setBrightness(store.brightnessPwm());
-  uiDirty = true;
+  dirtyMode = (activeModal != OverlayModal::kNone) ? DirtyMode::kModalOnly : DirtyMode::kFull;
 }
 
 void handleAction(const HitZone& hit) {
@@ -1516,15 +1661,15 @@ void handleAction(const HitZone& hit) {
       break;
     case kActOpenVolumeModal:
       activeModal = OverlayModal::kVolume;
-      uiDirty = true;
+      dirtyMode = DirtyMode::kModalOnly;
       break;
     case kActOpenSettingsModal:
       activeModal = OverlayModal::kSettings;
-      uiDirty = true;
+      dirtyMode = DirtyMode::kModalOnly;
       break;
     case kActOpenBookshelfModal:
       activeModal = OverlayModal::kBookshelf;
-      uiDirty = true;
+      dirtyMode = DirtyMode::kModalOnly;
       break;
     case kActSelectPack:
       if (store.selectPack(static_cast<size_t>(hit.arg))) {
@@ -1533,13 +1678,13 @@ void handleAction(const HitZone& hit) {
         activeUnitIdx = 0;
         activeModal = OverlayModal::kNone;
         audioPlayer.playSfxOk();
-        uiDirty = true;
+        dirtyMode = DirtyMode::kFull;
       }
       break;
     case kActCloseModal:
       activeModal = OverlayModal::kNone;
       store.flushIfNeeded(millis(), true);
-      uiDirty = true;
+      dirtyMode = DirtyMode::kFull;
       break;
     case kActSetVolume:
       applyVolume(hit.arg);
@@ -1553,28 +1698,40 @@ void handleAction(const HitZone& hit) {
     case kActStepBrightness:
       applyBrightness(static_cast<int>(store.brightnessStep()) + hit.arg);
       break;
+    case kActToggleAutoRotate:
+      store.setAutoRotate(!store.autoRotate());
+      audioPlayer.playSfxOk();
+      dirtyMode = DirtyMode::kModalOnly;
+      break;
+    case kActManualFlip: {
+      const uint8_t flipped = (currentRot == 3) ? 1 : 3;
+      store.setAutoRotate(false);  // Lock manual choice until user re-enables auto-rotate
+      applyScreenRotation(flipped, true);
+      audioPlayer.playSfxOk();
+      break;
+    }
     case kActPetBunny:
       bunnyQuoteIdx = (bunnyQuoteIdx + 1) % 5;
       bunnyWink = !bunnyWink;
       audioPlayer.playSfxOk();
-      uiDirty = true;
+      dirtyMode = DirtyMode::kHomeBunny;
       break;
     case kActHomePrevPage:
       if (homePage > 0) {
         --homePage;
-        uiDirty = true;
+        dirtyMode = DirtyMode::kHomeCarousel;
       }
       break;
     case kActHomeNextPage:
       if (homePage + 1 < homeTotalPages()) {
         ++homePage;
-        uiDirty = true;
+        dirtyMode = DirtyMode::kHomeCarousel;
       }
       break;
     case kActHomeGotoPage:
       if (hit.arg >= 0 && static_cast<size_t>(hit.arg) < homeTotalPages()) {
         homePage = static_cast<size_t>(hit.arg);
-        uiDirty = true;
+        dirtyMode = DirtyMode::kHomeCarousel;
       }
       break;
     case kActMistakes:
@@ -1585,20 +1742,20 @@ void handleAction(const HitZone& hit) {
       isMistakeSession = false;
       activeUnitIdx = static_cast<size_t>(hit.arg);
       currentScreen = Screen::kUnitHub;
-      uiDirty = true;
+      dirtyMode = DirtyMode::kFull;
       break;
     case kActBackHome:
       audioPlayer.stop();
       store.flushIfNeeded(millis(), true);
       isMistakeSession = false;
       currentScreen = Screen::kHome;
-      uiDirty = true;
+      dirtyMode = DirtyMode::kFull;
       break;
     case kActBackUnit:
       audioPlayer.stop();
       store.flushIfNeeded(millis(), true);
       currentScreen = Screen::kUnitHub;
-      uiDirty = true;
+      dirtyMode = DirtyMode::kFull;
       break;
     case kActStartFlashcard:
       openFlashcardsForActiveUnit();
@@ -1634,7 +1791,7 @@ void handleAction(const HitZone& hit) {
         hideChinese = !hideChinese;
         revealedChinese = false;
       }
-      uiDirty = true;
+      dirtyMode = DirtyMode::kFull;
       break;
     case kActToggleMastered:
       if (!cardList.empty()) {
@@ -1642,14 +1799,14 @@ void handleAction(const HitZone& hit) {
         const bool wasMastered = store.progress(wIdx).mastery >= 3;
         store.setMastery(wIdx, wasMastered ? 1 : 3);
         if (!wasMastered) audioPlayer.playSfxOk();
-        uiDirty = true;
+        dirtyMode = DirtyMode::kFull;
       }
       break;
     case kActPrevCard:
       if (!cardList.empty()) {
         cardPos = (cardPos == 0) ? (cardList.size() - 1) : (cardPos - 1);
         revealedChinese = false;
-        uiDirty = true;
+        dirtyMode = DirtyMode::kFull;
         audioPlayer.playWord(store.word(cardList[cardPos]).id, false);
       }
       break;
@@ -1657,7 +1814,7 @@ void handleAction(const HitZone& hit) {
       if (!cardList.empty()) {
         cardPos = (cardPos + 1) % cardList.size();
         revealedChinese = false;
-        uiDirty = true;
+        dirtyMode = DirtyMode::kFull;
         audioPlayer.playWord(store.word(cardList[cardPos]).id, false);
       }
       break;
@@ -1665,27 +1822,27 @@ void handleAction(const HitZone& hit) {
       const bool ok = quiz.submitOption(store, hit.arg);
       if (ok) audioPlayer.playSfxOk();
       else audioPlayer.playSfxErr();
-      uiDirty = true;
+      dirtyMode = DirtyMode::kFull;
       break;
     }
     case kActQuizTile:
       if (quiz.tapTile(static_cast<size_t>(hit.arg))) {
-        uiDirty = true;
+        dirtyMode = DirtyMode::kFull;
       }
       break;
     case kActQuizBackspace:
       quiz.backspaceTile();
-      uiDirty = true;
+      dirtyMode = DirtyMode::kFull;
       break;
     case kActQuizClear:
       quiz.clearTiles();
-      uiDirty = true;
+      dirtyMode = DirtyMode::kFull;
       break;
     case kActQuizCheckSpell: {
       const bool ok = quiz.submitSpelling(store);
       if (ok) audioPlayer.playSfxOk();
       else audioPlayer.playSfxErr();
-      uiDirty = true;
+      dirtyMode = DirtyMode::kFull;
       break;
     }
     case kActQuizNext:
@@ -1698,7 +1855,7 @@ void handleAction(const HitZone& hit) {
       } else if (quiz.isActive() && quiz.current().kind == trainer::QuestionKind::kListenPickWord) {
         audioPlayer.playWord(store.word(quiz.current().wordIdx).id, false);
       }
-      uiDirty = true;
+      dirtyMode = DirtyMode::kFull;
       break;
     case kActRetryQuiz:
       startQuizWithMode(lastQuizMode);
@@ -1722,28 +1879,33 @@ void setup() {
   cfg.serial_baudrate = 115200;
   cfg.internal_spk = true;
   cfg.internal_mic = false;
+  cfg.internal_imu = true;
   M5.begin(cfg);
 
-  M5.Display.setRotation(1);
-  M5.Display.fillScreen(rgb(kColBg));
-
-  canvas.setPsram(true);
-  canvas.setColorDepth(16);
-  if (!canvas.createSprite(kScreenW, kScreenH)) {
-    Serial.println("[UI] Failed to allocate 1280x720 PSRAM sprite!");
-  }
+  // Boot Backlight Reveal: keep backlight off while drawing first frame so there is zero wipe
+  M5.Display.setBrightness(0);
 
   audioPlayer.init();
   store.init(audioPlayer.sdFs());
   audioPlayer.setAudioBaseDir(store.activePack().audioDir);
-
-  M5.Display.setBrightness(store.brightnessPwm());
   audioPlayer.setVolumeStep(store.volumeStep());
+
+  // Default to rotation 3 (matches M5Launcher) or restored preference, then check IMU once
+  currentRot = store.screenRotation();
+  if (store.autoRotate() && M5.Imu.isEnabled()) {
+    float ax = 0.0f, ay = 0.0f, az = 0.0f;
+    if (M5.Imu.getAccel(&ax, &ay, &az) && std::fabs(az) <= 0.78f) {
+      if (ax > 0.58f) currentRot = 3;
+      else if (ax < -0.58f) currentRot = 1;
+    }
+  }
+  M5.Display.setRotation(currentRot);
 
   batteryMonitor.update(millis(), true);
 
-  uiDirty = true;
-  renderCurrentScreen();
+  renderFullScreen();
+  // Instant reveal at saved brightness!
+  M5.Display.setBrightness(store.brightnessPwm());
 }
 
 void loop() {
@@ -1757,7 +1919,6 @@ void loop() {
     touchStartY = td.y;
     touchLastX = td.x;
     touchLastY = td.y;
-    // Instant tap response on non-swipe screens & modals
     if (currentScreen != Screen::kHome || activeModal != OverlayModal::kNone ||
         touchStartY < kTopBarH || touchStartX < 316) {
       triggerTapAt(td.x, td.y);
@@ -1772,28 +1933,42 @@ void loop() {
     const int dy = touchLastY - touchStartY;
     if (currentScreen == Screen::kHome && activeModal == OverlayModal::kNone &&
         std::abs(dx) >= 55 && std::abs(dx) > std::abs(dy)) {
-      // Horizontal swipe flips Home 2x2 unit page!
       if (dx < 0 && homePage + 1 < homeTotalPages()) {
         ++homePage;
-        uiDirty = true;
+        dirtyMode = DirtyMode::kHomeCarousel;
       } else if (dx > 0 && homePage > 0) {
         --homePage;
-        uiDirty = true;
+        dirtyMode = DirtyMode::kHomeCarousel;
       }
     } else {
-      // Normal tap on unit card / page arrow / page dot
       triggerTapAt(touchStartX, touchStartY);
     }
   }
 
+  pollAutoRotate(nowMs);
+
   if (batteryMonitor.update(nowMs)) {
-    headerOnlyDirty = true;
+    headerBatteryDirty = true;
   }
 
-  if (uiDirty) {
-    renderCurrentScreen();
-  } else if (headerOnlyDirty) {
-    renderHeaderPartial();
+  switch (dirtyMode) {
+    case DirtyMode::kFull:
+      renderFullScreen();
+      break;
+    case DirtyMode::kModalOnly:
+      renderModalOnly();
+      break;
+    case DirtyMode::kHomeCarousel:
+      renderHomeCarouselPartial();
+      break;
+    case DirtyMode::kHomeBunny:
+      renderHomeBunnyPartial();
+      break;
+    case DirtyMode::kNone:
+      if (headerBatteryDirty) {
+        renderHeaderBatteryPartial();
+      }
+      break;
   }
 
   store.flushIfNeeded(nowMs, false);

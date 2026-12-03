@@ -1,6 +1,6 @@
 {
-  "updated_at": "2026-12-03 01:20 UTC",
-  "version": "2026.12.03-1ceaf4e",
+  "updated_at": "2026-12-03 01:41 UTC",
+  "version": "2026.12.03-f744e56",
   "apps": [
     {
       "id": "intercom",
@@ -52,16 +52,16 @@
           "device": "tab5",
           "device_name": "M5Stack Tab5",
           "chip_family": "ESP32-P4",
-          "version": "2026.12.03-1ceaf4e",
-          "built_at": "2026-12-03 01:20 UTC",
+          "version": "2026.12.03-f744e56",
+          "built_at": "2026-12-03 01:41 UTC",
           "sd_bin": "firmware/english_trainer/EnglishTrainer_Tab5.bin",
           "sd_filename": "EnglishTrainer_Tab5.bin",
-          "sd_size": 1955904,
-          "sd_sha256": "e96f9825ab8754e4154d90edf6f9fd084f09ef750be705ecaa1f45c3cd19fd37",
+          "sd_size": 1950480,
+          "sd_sha256": "c08064fdbf6aa7cb868c980322648ac32504b654e282eeaa76f4d16b6882f788",
           "merged_bin": "firmware/english_trainer/english_trainer_tab5_merged.bin",
           "merged_filename": "english_trainer_tab5_merged.bin",
-          "merged_size": 2021440,
-          "merged_sha256": "c250495099244afd266c5e8b036fdac3bb16d6cffd6042fe88257daa5e446721",
+          "merged_size": 2016016,
+          "merged_sha256": "49b534a885713982426a91cc46f41e2f03f79111f062d6ec0e7f0f8e99ed27ac",
           "manifest": "firmware/english_trainer/manifest_english_trainer_tab5.json"
         }
       ],
