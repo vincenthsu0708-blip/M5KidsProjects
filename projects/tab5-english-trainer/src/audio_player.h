@@ -18,11 +18,15 @@ class AudioPlayer {
   bool hasSdCard() const { return card_ != nullptr; }
   bool hasAudioPack() const { return hasAudioPack_; }
 
+  // Switch active audio directory (supports multi-textbook course packs on SD)
+  void setAudioBaseDir(const String& dir);
+  const String& audioBaseDir() const { return audioBaseDir_; }
+
   // 0..10 (0 = mute, 1..10 = 10 volume steps)
   void setVolumeStep(uint8_t step);
   uint8_t volumeStep() const { return volumeStep_.load(); }
 
-  // All playback methods are non-blocking: they dispatch to FreeRTOS Core 1 worker task!
+  // Non-blocking playback dispatched to FreeRTOS Core 1 worker task
   void stop();
   void playWord(const String& wordId, bool slow = false);
   void playSentence(const String& wordId);
@@ -43,7 +47,7 @@ class AudioPlayer {
     CmdType type = CmdType::kStop;
     uint16_t fallbackFreq = 660;
     uint16_t fallbackMs = 80;
-    char path[64] = {0};
+    char path[96] = {0};
   };
 
   fs::FS* mountCard();
@@ -54,6 +58,7 @@ class AudioPlayer {
 
   fs::FS* card_ = nullptr;
   bool hasAudioPack_ = false;
+  String audioBaseDir_ = "/english_trainer/audio";
   std::atomic<uint8_t> volumeStep_{8};
   uint8_t* wavBuf_ = nullptr;
   size_t wavBufCap_ = 0;

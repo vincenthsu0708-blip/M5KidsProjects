@@ -16,8 +16,7 @@
 namespace trainer {
 
 namespace {
-constexpr size_t kWavBufCapacity = 512 * 1024;  // 512 KB in PSRAM
-// 0 = mute, 1..10 = perceptual 10-step volume curve for Tab5 ES8388 speaker
+constexpr size_t kWavBufCapacity = 512 * 1024;
 constexpr uint8_t kVolumeCurve[11] = {
     0, 32, 56, 80, 104, 128, 152, 176, 200, 224, 248
 };
@@ -32,8 +31,6 @@ fs::FS* AudioPlayer::mountCard() {
     const int d1 = M5.getPin(m5::pin_name_t::sd_mmc_d1);
     const int d2 = M5.getPin(m5::pin_name_t::sd_mmc_d2);
     const int d3 = M5.getPin(m5::pin_name_t::sd_mmc_d3);
-    Serial.printf("[SD] Trying 4-bit SD_MMC (CLK=%d CMD=%d D0=%d D1=%d D2=%d D3=%d)\n",
-                  clk, cmd, d0, d1, d2, d3);
     if (SD_MMC.setPins(clk, cmd, d0, d1, d2, d3)) {
       if (SD_MMC.begin("/sdcard", false)) {
         Serial.println("[SD] Mounted 4-bit SD_MMC successfully.");
@@ -82,13 +79,8 @@ bool AudioPlayer::init() {
   setVolumeStep(volumeStep_.load());
 
   card_ = mountCard();
-  if (card_) {
-    hasAudioPack_ = card_->exists("/english_trainer/audio/u01_01.wav");
-    Serial.printf("[AUDIO] Offline audio pack: %s\n",
-                  hasAudioPack_ ? "FOUND" : "NOT FOUND (/english_trainer/audio)");
-  }
+  setAudioBaseDir("/english_trainer/audio");
 
-  // Single-slot overwrite queue: rapid taps always play the latest requested sound immediately
   cmdQueue_ = xQueueCreate(1, sizeof(AudioCmd));
   if (cmdQueue_) {
     xTaskCreatePinnedToCore(
@@ -98,9 +90,23 @@ bool AudioPlayer::init() {
         this,
         3,
         &workerTask_,
-        1);  // Pinned to Core 1 so Core 0 UI/Touch never blocks on SD I/O
+        1);
   }
   return card_ != nullptr;
+}
+
+void AudioPlayer::setAudioBaseDir(const String& dir) {
+  audioBaseDir_ = dir.length() > 0 ? dir : String("/english_trainer/audio");
+  hasAudioPack_ = false;
+  if (!card_) return;
+  // Detect either u01_01.wav or sfx_ok.wav inside the chosen pack audio folder
+  if (card_->exists((audioBaseDir_ + "/u01_01.wav").c_str()) ||
+      card_->exists((audioBaseDir_ + "/sfx_ok.wav").c_str())) {
+    hasAudioPack_ = true;
+  }
+  Serial.printf("[AUDIO] BaseDir=%s pack=%s\n",
+                audioBaseDir_.c_str(),
+                hasAudioPack_ ? "FOUND" : "MISSING");
 }
 
 void AudioPlayer::setVolumeStep(uint8_t step) {
@@ -126,8 +132,8 @@ void AudioPlayer::playWord(const String& wordId, bool slow) {
   cmd.type = CmdType::kWav;
   cmd.fallbackFreq = slow ? 520 : 660;
   cmd.fallbackMs = 70;
-  std::snprintf(cmd.path, sizeof(cmd.path), "/english_trainer/audio/%s%s.wav",
-                wordId.c_str(), slow ? "_slow" : "");
+  std::snprintf(cmd.path, sizeof(cmd.path), "%s/%s%s.wav",
+                audioBaseDir_.c_str(), wordId.c_str(), slow ? "_slow" : "");
   enqueue(cmd);
 }
 
@@ -137,8 +143,8 @@ void AudioPlayer::playSentence(const String& wordId) {
   cmd.type = CmdType::kWav;
   cmd.fallbackFreq = 587;
   cmd.fallbackMs = 80;
-  std::snprintf(cmd.path, sizeof(cmd.path), "/english_trainer/audio/%s_sent.wav",
-                wordId.c_str());
+  std::snprintf(cmd.path, sizeof(cmd.path), "%s/%s_sent.wav",
+                audioBaseDir_.c_str(), wordId.c_str());
   enqueue(cmd);
 }
 
@@ -148,7 +154,7 @@ void AudioPlayer::playSfxOk() {
   cmd.type = CmdType::kSfxOk;
   cmd.fallbackFreq = 784;
   cmd.fallbackMs = 80;
-  std::snprintf(cmd.path, sizeof(cmd.path), "/english_trainer/audio/sfx_ok.wav");
+  std::snprintf(cmd.path, sizeof(cmd.path), "%s/sfx_ok.wav", audioBaseDir_.c_str());
   enqueue(cmd);
 }
 
@@ -158,7 +164,7 @@ void AudioPlayer::playSfxErr() {
   cmd.type = CmdType::kSfxErr;
   cmd.fallbackFreq = 262;
   cmd.fallbackMs = 120;
-  std::snprintf(cmd.path, sizeof(cmd.path), "/english_trainer/audio/sfx_err.wav");
+  std::snprintf(cmd.path, sizeof(cmd.path), "%s/sfx_err.wav", audioBaseDir_.c_str());
   enqueue(cmd);
 }
 
@@ -168,7 +174,7 @@ void AudioPlayer::playSfxWin() {
   cmd.type = CmdType::kSfxWin;
   cmd.fallbackFreq = 1046;
   cmd.fallbackMs = 160;
-  std::snprintf(cmd.path, sizeof(cmd.path), "/english_trainer/audio/sfx_win.wav");
+  std::snprintf(cmd.path, sizeof(cmd.path), "%s/sfx_win.wav", audioBaseDir_.c_str());
   enqueue(cmd);
 }
 
@@ -195,6 +201,10 @@ void AudioPlayer::workerLoop() {
     }
 
     if (!playWavSync(cmd.path)) {
+      // Fallback: try legacy root audio dir for shared SFX
+      if (cmd.type == CmdType::kSfxOk && playWavSync("/english_trainer/audio/sfx_ok.wav")) continue;
+      if (cmd.type == CmdType::kSfxErr && playWavSync("/english_trainer/audio/sfx_err.wav")) continue;
+      if (cmd.type == CmdType::kSfxWin && playWavSync("/english_trainer/audio/sfx_win.wav")) continue;
       M5.Speaker.tone(cmd.fallbackFreq, cmd.fallbackMs);
     }
   }
@@ -216,7 +226,6 @@ bool AudioPlayer::playWavSync(const char* path) {
     return false;
   }
 
-  // Stop any ongoing playback before reusing the PSRAM WAV buffer
   if (M5.Speaker.isPlaying()) {
     M5.Speaker.stop();
     const uint32_t t0 = millis();
