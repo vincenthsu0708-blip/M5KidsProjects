@@ -216,7 +216,11 @@ void setup() {
 
     auto cfg = M5.config();
     M5.begin(cfg);
-    M5.Display.setRotation(1);
+    // M5GFX 0.3.x initializes CoreS3 (ILI9342) natively in 320x240 landscape (rotation=0).
+    // Only rotate to 1 if an older M5GFX starts in 240x320 portrait.
+    if (M5.Display.width() < M5.Display.height()) {
+        M5.Display.setRotation(1);
+    }
     setBrightnessValue(g_brightness);
 
     refreshPowerState();
