@@ -10,12 +10,14 @@
 - 所有專案的 `platformio.ini` 統一鎖定 **`platform = espressif32@54.3.21`**（對應 pioarduino `54.03.21` / Arduino-ESP32 `3.2.1` / IDF `5.4.0`），禁止使用未鎖版本的 `platform = espressif32`。
 - 禁止同時平行執行兩個 `pio run`，避免套件目錄鎖衝突。
 
-## 三、 M5Launcher 與網頁燒錄產出規範
+## 三、 M5Launcher、Android APK 與 GitHub Pages 同步規範
+- **強制同步網頁**：**若任何專案修改到程式或新增新的功能，必須同步更新 `https://vincenthsu0708-blip.github.io/M5KidsProjects/` 網頁**（包含 `docs/firmware/` 內的 `.bin` / `.apk`、`docs/firmware/catalog.json` 與 `docs/index.html` 快捷導覽），確保網頁下載與版本資訊一致。
 - CoreS3 與 Tab5 兩台裝置皆已安裝 **M5Launcher**。
-- 每次完成韌體修改後，請執行 `python3 scripts/build_and_export.py`：
+- 每次完成 ESP 韌體修改後，請執行 `python3 scripts/build_and_export.py`：
   1. 驗證各目標（`cores3` / `tab5`）編譯通過。
   2. 產出 **M5Launcher SD 卡專用**純 App 映像檔（`docs/firmware/<app>/<app>_<device>.bin`，直接複製自 `.pio/build/<env>/firmware.bin`），放入 microSD 卡即可在螢幕上切換不同程式。
   3. 產出 **Chrome Web Serial (ESP Web Tools / esptool-js)** 用的 `0x0` 單一合併檔（`docs/firmware/<app>/<app>_<device>_merged.bin`）與 `manifest_*.json`，並更新 `docs/firmware/catalog.json`。
+- 每次完成 `projects/eink-english-apk` 修改後，請執行 `python3 projects/eink-english-apk/scripts/sync_assets.py` 並以 Gradle 重新編譯 `.apk`，同步更新 `docs/firmware/english_trainer/` 內的 APK 與 `docs/firmware/catalog.json`（版本號、大小、SHA256）。
 - 提醒：透過 USB 燒錄 `merged.bin` 至 `0x0` 會覆蓋整顆 Flash（含 M5Launcher）；日常切換多個小孩程式請優先使用 M5Launcher SD 卡載入純 App `.bin`。
 
 ## 四、 Tab5 繪圖效能、FreeRTOS 與兒童 UI 標準（後續專案強制遵守）

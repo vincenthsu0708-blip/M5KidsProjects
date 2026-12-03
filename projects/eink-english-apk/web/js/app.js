@@ -18,13 +18,30 @@
   let mkPage = 0;
   let parentExpected = 15;
 
-  function unitPageSize() {
-    return window.innerWidth >= 960 && window.innerWidth > window.innerHeight ? 6 : 4;
-  }
+  const UNIT_THEMES = [
+    { emoji: "⏰", bg: "#FCE7F3", border: "#DB2777" },
+    { emoji: "🎒", bg: "#E0F2FE", border: "#0284C7" },
+    { emoji: "✈️", bg: "#D1FAE5", border: "#059669" },
+    { emoji: "☀️", bg: "#FEF3C7", border: "#D97706" },
+    { emoji: "🏃", bg: "#EDE9FE", border: "#7C3AED" },
+    { emoji: "🍓", bg: "#FFE4E6", border: "#E11D48" },
+    { emoji: "🏫", bg: "#FFEDD5", border: "#EA580C" },
+    { emoji: "🚲", bg: "#E0F2FE", border: "#0284C7" },
+    { emoji: "😊", bg: "#FCE7F3", border: "#DB2777" },
+    { emoji: "👗", bg: "#D1FAE5", border: "#059669" }
+  ];
 
-  function hexFrom0x(c) {
-    if (!c) return "#2563EB";
-    return c.startsWith("0x") || c.startsWith("0X") ? "#" + c.slice(2) : c;
+  const BUNNY_QUOTES = [
+    "嗨！點單元卡片一起玩英文吧 ✨",
+    "每天練一點點，英文變超厲害 🌟",
+    "點單字可以聽標準跟烏龜慢速發音 🐢",
+    "答錯沒關係，去錯題本複習就會了 💪",
+    "你超棒的！小兔幫你加油打氣 🎀"
+  ];
+  let bunnyQuoteIdx = 0;
+
+  function unitPageSize() {
+    return window.innerWidth >= 1080 && window.innerWidth > window.innerHeight ? 6 : 4;
   }
 
   function applySettings() {
@@ -65,7 +82,7 @@
       $(`view-${v}`).classList.toggle("active", v === name);
     });
     $("btn-back").classList.toggle("hidden", name === "home");
-    $("header-title").textContent = titleText || "國小英文單字樂園";
+    $("header-title").textContent = titleText || "英文單字樂園";
     refreshHeaderStats();
   }
 
@@ -84,6 +101,7 @@
 
     slice.forEach((u, idx) => {
       const globalIdx = unitPage * perPage + idx + 1;
+      const theme = UNIT_THEMES[(globalIdx - 1) % UNIT_THEMES.length];
       const masteredInUnit = u.words.filter((w) => AppStorage.isMastered(w.id)).length;
       const stars =
         masteredInUnit === u.words.length
@@ -96,10 +114,13 @@
 
       const card = document.createElement("button");
       card.className = "unit-card";
+      card.style.borderColor = theme.border;
       card.innerHTML = `
         <div>
-          <div class="unit-stripe" style="background:${hexFrom0x(u.color)}"></div>
-          <div class="unit-num">UNIT ${String(globalIdx).padStart(2, "0")}</div>
+          <div class="unit-card-head">
+            <span class="unit-pill" style="background:${theme.bg};border-color:${theme.border}">UNIT ${String(globalIdx).padStart(2, "0")}</span>
+            <span class="unit-emoji">${theme.emoji}</span>
+          </div>
           <div class="unit-zh">${u.title_zh}</div>
           <div class="unit-en">${u.title_en}</div>
         </div>
@@ -108,7 +129,7 @@
           <span>${stars}</span>
         </div>
       `;
-      card.addEventListener("click", () => openUnitModal(u, globalIdx));
+      card.addEventListener("click", () => openUnitModal(u, globalIdx, theme.emoji));
       grid.appendChild(card);
     });
 
@@ -125,10 +146,10 @@
     refreshHeaderStats();
   }
 
-  function openUnitModal(unit, num) {
+  function openUnitModal(unit, num, emoji) {
     selectedUnit = unit;
     const masteredInUnit = unit.words.filter((w) => AppStorage.isMastered(w.id)).length;
-    $("modal-unit-title").textContent = `單元 ${num}：${unit.title_zh}`;
+    $("modal-unit-title").textContent = `${emoji || "🐰"} 單元 ${num}：${unit.title_zh}`;
     $("modal-unit-sub").textContent = `${unit.title_en} ・ 已熟記 ${masteredInUnit} / ${unit.words.length} 字`;
     $("modal-unit").classList.remove("hidden");
   }
@@ -441,7 +462,7 @@
       try {
         const info = JSON.parse(window.AndroidBridge.getDeviceInfo());
         $("device-info-text").textContent =
-          `離線版 v1.0.0 ・ ${info.brand} ${info.model} (${info.widthDp}×${info.heightDp}dp)`;
+          `離線可愛版 v1.1.0 ・ ${info.brand} ${info.model} (${info.widthDp}×${info.heightDp}dp)`;
       } catch (_) {}
     }
 
@@ -463,7 +484,7 @@
       return;
     }
     if (currentView !== "home") {
-      showView("home", "國小英文單字樂園");
+      showView("home", "英文單字樂園");
       renderHome();
     }
     // On home screen: intentionally stay inside app (prevent accidental kid exit)
@@ -472,14 +493,51 @@
   // Expose Android hardware/gesture back hook
   window.onAndroidBack = handleBackNavigation;
 
+  function bindSwipe(el, onLeft, onRight) {
+    if (!el) return;
+    let startX = 0;
+    let startY = 0;
+    el.addEventListener("touchstart", (e) => {
+      if (e.touches.length !== 1) return;
+      startX = e.touches[0].clientX;
+      startY = e.touches[0].clientY;
+    }, { passive: true });
+    el.addEventListener("touchend", (e) => {
+      if (!e.changedTouches.length) return;
+      const dx = e.changedTouches[0].clientX - startX;
+      const dy = e.changedTouches[0].clientY - startY;
+      if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+        if (dx < 0) onLeft();
+        else onRight();
+      }
+    }, { passive: true });
+  }
+
   // -------------------- EVENT BINDING --------------------
   function bindEvents() {
     $("btn-back").addEventListener("click", handleBackNavigation);
     $("btn-settings").addEventListener("click", openSettings);
     $("btn-settings-close").addEventListener("click", closeSettings);
 
+    $("btn-bunny-tap").addEventListener("click", () => {
+      bunnyQuoteIdx = (bunnyQuoteIdx + 1) % BUNNY_QUOTES.length;
+      $("bunny-speech").textContent = BUNNY_QUOTES[bunnyQuoteIdx];
+      AppAudio.playSfx("sfx_ok");
+    });
+
     $("btn-unit-prev").addEventListener("click", () => { unitPage--; renderHome(); });
     $("btn-unit-next").addEventListener("click", () => { unitPage++; renderHome(); });
+
+    bindSwipe(
+      $("unit-grid"),
+      () => { if (!$("btn-unit-next").disabled) { unitPage++; renderHome(); } },
+      () => { if (!$("btn-unit-prev").disabled) { unitPage--; renderHome(); } }
+    );
+    bindSwipe(
+      $("fc-swipe-area"),
+      () => { if (selectedUnit && fcIndex < selectedUnit.words.length - 1) { fcIndex++; renderFlashcard(true); } },
+      () => { if (selectedUnit && fcIndex > 0) { fcIndex--; renderFlashcard(true); } }
+    );
 
     $("btn-mistakes").addEventListener("click", () => {
       mkPage = 0;

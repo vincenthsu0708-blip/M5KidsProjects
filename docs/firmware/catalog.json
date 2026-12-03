@@ -74,13 +74,13 @@
         "sha256": "52a427a49bf6a843d84cc3f191c7efa231d7f0c0a1f70d33834ee923f46e49a8"
       },
       "android_apk": {
-        "path": "firmware/english_trainer/KidsEnglishEInk_v1.0.0.apk",
-        "filename": "KidsEnglishEInk_v1.0.0.apk",
-        "label": "Android 離線安裝包 APK（彩色 E-Ink / 手機 / TCL NXTPAPER 平板通用）",
-        "hint": "100% 離線內建 160 字與 483 組真人語音，支援電子紙高對比與彩屏馬卡龍雙主題切換、家長算術題防誤觸退出",
-        "version": "1.0.0",
-        "size": 18097572,
-        "sha256": "fc7521ed99569ed85e542b654b37261a0658a5b5656118bd510733dfa58fba72"
+        "path": "firmware/english_trainer/KidsEnglishEInk_v1.1.0.apk",
+        "filename": "KidsEnglishEInk_v1.1.0.apk",
+        "label": "Android 離線安裝包 APK（可愛兔兔馬卡龍版｜E-Ink / 手機 / TCL NXTPAPER 通用）",
+        "hint": "同步 Tab5 草莓牛奶馬卡龍可愛風格＋互動小兔吉祥物＋左右滑動翻頁，100% 離線內建 160 字與 483 組真人語音",
+        "version": "1.1.0",
+        "size": 18100440,
+        "sha256": "5e802bef22e0cad563c2d847886239b1007a149a2647d1a84e88a69ff8c30cbe"
       }
     },
     {

@@ -8,38 +8,82 @@
 </head>
 <body class="theme-eink">
   <div id="app" class="app-shell">
-    <!-- Top Header -->
+    <!-- Cute Top Header -->
     <header class="top-bar">
       <div class="top-left">
-        <button id="btn-back" class="icon-btn hidden" aria-label="返回">◀ 返回</button>
-        <div class="brand-title" id="header-title">國小英文單字樂園</div>
+        <button id="btn-back" class="candy-btn btn-pink hidden" aria-label="返回">◀ 返回</button>
+        <div class="brand-badge">
+          <span class="brand-icon">🐰</span>
+          <span class="brand-title" id="header-title">英文單字樂園</span>
+        </div>
       </div>
       <div class="top-right">
-        <span class="stat-pill" id="stat-streak" title="連續學習天數">🔥 0天</span>
-        <span class="stat-pill" id="stat-xp" title="累積經驗值">⭐ 0 XP</span>
-        <button id="btn-settings" class="icon-btn" aria-label="設定">⚙ 設定</button>
+        <span class="stat-pill pill-peach" id="stat-streak" title="連續學習天數">🔥 0天</span>
+        <span class="stat-pill pill-honey" id="stat-xp" title="累積經驗值">⭐ 0 XP</span>
+        <button id="btn-settings" class="candy-btn btn-lav" aria-label="設定">⚙ 設定</button>
       </div>
     </header>
 
     <!-- Main Viewport (No vertical scroll for E-Ink friendliness) -->
     <main class="main-stage">
-      <!-- VIEW 1: Home / Unit Map -->
+      <!-- VIEW 1: Home / Cute Bunny + 2x2 Unit Map -->
       <section id="view-home" class="view active">
-        <div class="home-banner">
-          <div class="banner-text">
-            <div class="banner-sub" id="home-progress-text">已熟記 0 / 160 字</div>
+        <div class="home-layout">
+          <!-- Cute Bunny Mascot Side / Top Panel -->
+          <aside class="mascot-card" id="mascot-card">
+            <div class="mascot-top">
+              <div class="bunny-wrap" id="btn-bunny-tap" role="button" aria-label="點點小兔打氣">
+                <!-- Crisp Kawaii Bunny SVG (matches Tab5 English Trainer mascot) -->
+                <svg class="bunny-svg" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+                  <!-- Left & Right Ears -->
+                  <ellipse cx="42" cy="28" rx="11" ry="25" fill="#FFFFFF" stroke="#4A2E3B" stroke-width="3.2"/>
+                  <ellipse cx="42" cy="30" rx="5.5" ry="16" fill="#F9A8D4"/>
+                  <ellipse cx="78" cy="28" rx="11" ry="25" fill="#FFFFFF" stroke="#4A2E3B" stroke-width="3.2"/>
+                  <ellipse cx="78" cy="30" rx="5.5" ry="16" fill="#F9A8D4"/>
+                  <!-- Head -->
+                  <circle cx="60" cy="72" r="36" fill="#FFFFFF" stroke="#4A2E3B" stroke-width="3.2"/>
+                  <!-- Pink Bow -->
+                  <circle cx="84" cy="48" r="6" fill="#F472B6" stroke="#4A2E3B" stroke-width="2.4"/>
+                  <ellipse cx="76" cy="46" rx="7" ry="5" fill="#F472B6" stroke="#4A2E3B" stroke-width="2.4"/>
+                  <ellipse cx="92" cy="51" rx="7" ry="5" fill="#F472B6" stroke="#4A2E3B" stroke-width="2.4"/>
+                  <!-- Eyes -->
+                  <circle cx="47" cy="69" r="4.5" fill="#4A2E3B"/>
+                  <circle cx="45.5" cy="67.5" r="1.5" fill="#FFFFFF"/>
+                  <circle cx="73" cy="69" r="4.5" fill="#4A2E3B"/>
+                  <circle cx="71.5" cy="67.5" r="1.5" fill="#FFFFFF"/>
+                  <!-- Blush Cheeks -->
+                  <ellipse cx="37" cy="77" rx="6.5" ry="4" fill="#F9A8D4"/>
+                  <ellipse cx="83" cy="77" rx="6.5" ry="4" fill="#F9A8D4"/>
+                  <!-- Cute Nose & Smile -->
+                  <ellipse cx="60" cy="76" rx="3.5" ry="2.5" fill="#F472B6"/>
+                  <path d="M53 81 Q60 88 67 81" fill="none" stroke="#4A2E3B" stroke-width="2.8" stroke-linecap="round"/>
+                  <!-- Little Sparkles -->
+                  <circle cx="18" cy="52" r="3.5" fill="#FBBF24"/>
+                  <circle cx="104" cy="74" r="3" fill="#38BDF8"/>
+                </svg>
+              </div>
+              <div class="mascot-bubble">
+                <div class="bubble-say" id="bunny-speech">嗨！點單元卡片一起玩英文吧 ✨</div>
+                <div class="bubble-progress" id="home-progress-text">已熟記 0 / 160 字</div>
+              </div>
+            </div>
+
+            <div class="mascot-actions">
+              <button id="btn-mistakes" class="candy-btn btn-coral full-width">
+                📝 錯題本 (<span id="mistake-count">0</span>)
+              </button>
+            </div>
+          </aside>
+
+          <!-- Right / Bottom: Paginated 2x2 Unit Cards -->
+          <div class="units-pane">
+            <div id="unit-grid" class="unit-grid"></div>
+            <div class="pager-bar">
+              <button id="btn-unit-prev" class="circle-pager-btn" aria-label="上一頁">◀</button>
+              <div id="unit-dots" class="pager-dots"></div>
+              <button id="btn-unit-next" class="circle-pager-btn" aria-label="下一頁">▶</button>
+            </div>
           </div>
-          <button id="btn-mistakes" class="pill-btn accent-warn">
-            📝 錯題本 (<span id="mistake-count">0</span>)
-          </button>
-        </div>
-
-        <div id="unit-grid" class="unit-grid"></div>
-
-        <div class="pager-bar">
-          <button id="btn-unit-prev" class="pager-btn">◀ 上一頁</button>
-          <div id="unit-dots" class="pager-dots"></div>
-          <button id="btn-unit-next" class="pager-btn">下一頁 ▶</button>
         </div>
       </section>
 
@@ -48,36 +92,36 @@
         <div class="sub-toolbar">
           <span id="fc-counter" class="counter-badge">1 / 16</span>
           <div class="toolbar-actions">
-            <button id="btn-hide-zh" class="pill-btn">👁 隱藏中文</button>
-            <button id="btn-mastered" class="pill-btn">☆ 標記熟記</button>
+            <button id="btn-hide-zh" class="candy-btn btn-sky">👁 隱藏中文</button>
+            <button id="btn-mastered" class="candy-btn btn-honey">☆ 標記熟記</button>
           </div>
         </div>
 
-        <div class="flashcard-body">
-          <div class="fc-word-panel" id="fc-tap-word">
+        <div class="flashcard-body" id="fc-swipe-area">
+          <div class="fc-word-panel">
             <div class="fc-word-row">
               <span id="fc-word" class="fc-word">Sunday</span>
               <span id="fc-pos" class="fc-pos">n.</span>
             </div>
             <div id="fc-zh" class="fc-zh">星期日</div>
             <div class="fc-audio-row">
-              <button id="btn-speak-normal" class="action-btn primary">🔊 標準發音</button>
-              <button id="btn-speak-slow" class="action-btn">🐢 慢速 0.75x</button>
+              <button id="btn-speak-normal" class="candy-btn btn-pink">🔊 標準發音</button>
+              <button id="btn-speak-slow" class="candy-btn btn-mint">🐢 慢速 0.75x</button>
             </div>
           </div>
 
           <div class="fc-sent-panel">
-            <div class="fc-sent-label">生活例句</div>
+            <div class="fc-sent-label">✨ 生活例句</div>
             <div id="fc-sent" class="fc-sent">We go to the park on Sunday.</div>
             <div id="fc-sent-zh" class="fc-sent-zh">我們星期日去公園。</div>
-            <button id="btn-speak-sent" class="action-btn full-width">💬 朗讀整句</button>
+            <button id="btn-speak-sent" class="candy-btn btn-sky full-width">💬 朗讀整句</button>
           </div>
         </div>
 
         <div class="pager-bar">
-          <button id="btn-fc-prev" class="pager-btn">◀ 上一字</button>
-          <button id="btn-fc-start-quiz" class="pager-btn primary">🎯 進入本單元闖關</button>
-          <button id="btn-fc-next" class="pager-btn">下一字 ▶</button>
+          <button id="btn-fc-prev" class="candy-btn btn-white">◀ 上一字</button>
+          <button id="btn-fc-start-quiz" class="candy-btn btn-pink">🎯 本單元闖關</button>
+          <button id="btn-fc-next" class="candy-btn btn-white">下一字 ▶</button>
         </div>
       </section>
 
@@ -90,12 +134,12 @@
         </div>
 
         <div class="quiz-prompt-card">
-          <div id="quiz-mode-tag" class="mode-tag">聽音選字</div>
+          <div id="quiz-mode-tag" class="mode-tag">🎧 聽音選字</div>
           <div id="quiz-prompt-main" class="quiz-prompt-main"></div>
           <div id="quiz-prompt-sub" class="quiz-prompt-sub"></div>
           <div id="quiz-audio-controls" class="quiz-audio-controls hidden">
-            <button id="btn-quiz-play" class="action-btn primary">🔊 播放發音</button>
-            <button id="btn-quiz-slow" class="action-btn">🐢 慢速再聽</button>
+            <button id="btn-quiz-play" class="candy-btn btn-pink">🔊 播放發音</button>
+            <button id="btn-quiz-slow" class="candy-btn btn-mint">🐢 慢速再聽</button>
           </div>
         </div>
 
@@ -107,15 +151,15 @@
           <div id="spell-slots" class="spell-slots"></div>
           <div id="spell-tiles" class="spell-tiles"></div>
           <div class="spell-actions">
-            <button id="btn-spell-clear" class="action-btn">⌫ 清除重拼</button>
-            <button id="btn-spell-check" class="action-btn primary">✓ 確認答案</button>
+            <button id="btn-spell-clear" class="candy-btn btn-white">⌫ 清除重拼</button>
+            <button id="btn-spell-check" class="candy-btn btn-mint">✓ 確認答案</button>
           </div>
         </div>
 
         <!-- Feedback footer -->
         <div id="quiz-feedback" class="quiz-feedback hidden">
           <div id="quiz-feedback-text" class="feedback-text"></div>
-          <button id="btn-quiz-next" class="pager-btn primary">下一題 ▶</button>
+          <button id="btn-quiz-next" class="candy-btn btn-pink">下一題 ▶</button>
         </div>
       </section>
 
@@ -126,9 +170,9 @@
           <h2 id="result-title" class="result-title">闖關成功！</h2>
           <div id="result-summary" class="result-summary">答對 10 / 10 題 ・ 獲得 +120 XP</div>
           <div class="result-actions">
-            <button id="btn-result-retry-wrong" class="action-btn accent-warn hidden">🔁 重練本次錯題</button>
-            <button id="btn-result-again" class="action-btn">🎯 再挑戰一次</button>
-            <button id="btn-result-home" class="action-btn primary">🏠 回到單元地圖</button>
+            <button id="btn-result-retry-wrong" class="candy-btn btn-coral hidden">🔁 重練本次錯題</button>
+            <button id="btn-result-again" class="candy-btn btn-sky">🎯 再挑戰一次</button>
+            <button id="btn-result-home" class="candy-btn btn-pink">🏠 回到單元地圖</button>
           </div>
         </div>
       </section>
@@ -137,13 +181,13 @@
       <section id="view-mistakes" class="view">
         <div class="sub-toolbar">
           <span id="mistakes-header-count" class="counter-badge">共 0 個錯題</span>
-          <button id="btn-mistakes-quiz" class="pill-btn primary">🎯 錯題總複習</button>
+          <button id="btn-mistakes-quiz" class="candy-btn btn-pink">🎯 錯題總複習</button>
         </div>
         <div id="mistakes-list" class="mistakes-grid"></div>
         <div class="pager-bar">
-          <button id="btn-mk-prev" class="pager-btn">◀ 上一頁</button>
+          <button id="btn-mk-prev" class="circle-pager-btn" aria-label="上一頁">◀</button>
           <span id="mk-page-info" class="counter-badge">1 / 1</span>
-          <button id="btn-mk-next" class="pager-btn">下一頁 ▶</button>
+          <button id="btn-mk-next" class="circle-pager-btn" aria-label="下一頁">▶</button>
         </div>
       </section>
     </main>
@@ -152,12 +196,12 @@
   <!-- Unit Mode Picker Modal -->
   <div id="modal-unit" class="modal hidden" role="dialog" aria-modal="true">
     <div class="modal-box">
-      <h3 id="modal-unit-title" class="modal-title">單元 1：星期與時間</h3>
+      <h3 id="modal-unit-title" class="modal-title">🐰 單元 1：星期與時間</h3>
       <p id="modal-unit-sub" class="modal-sub">Days &amp; Time ・ 已熟記 0 / 16 字</p>
       <div class="modal-btn-col">
-        <button id="btn-mode-flashcard" class="action-btn primary full-width">📖 單字複習卡（點字發音）</button>
-        <button id="btn-mode-quiz" class="action-btn full-width">🎯 綜合闖關測驗（10 題）</button>
-        <button id="btn-modal-unit-close" class="action-btn full-width">取消</button>
+        <button id="btn-mode-flashcard" class="candy-btn btn-sky full-width">📖 單字複習卡（點字發音）</button>
+        <button id="btn-mode-quiz" class="candy-btn btn-pink full-width">🎯 綜合闖關測驗（10 題）</button>
+        <button id="btn-modal-unit-close" class="candy-btn btn-white full-width">取消</button>
       </div>
     </div>
   </div>
@@ -168,10 +212,10 @@
       <h3 class="modal-title">⚙ 顯示與安全設定</h3>
 
       <div class="setting-group">
-        <div class="setting-label">顯示主題（通用 APK 雙模式）</div>
+        <div class="setting-label">顯示風格（可愛馬卡龍雙主題）</div>
         <div class="seg-row">
           <button id="btn-theme-eink" class="seg-btn">電子紙高對比</button>
-          <button id="btn-theme-color" class="seg-btn">彩屏馬卡龍</button>
+          <button id="btn-theme-color" class="seg-btn">草莓牛奶彩屏</button>
         </div>
       </div>
 
@@ -197,13 +241,13 @@
         <div id="parent-gate-row" class="parent-gate-row">
           <span id="parent-question" class="parent-q">7 + 8 = ?</span>
           <input id="parent-answer" type="number" inputmode="numeric" class="parent-input" placeholder="答案" />
-          <button id="btn-parent-exit" class="pill-btn accent-warn">退出 App</button>
+          <button id="btn-parent-exit" class="candy-btn btn-coral">退出 App</button>
         </div>
       </div>
 
-      <div id="device-info-text" class="device-info">離線版 v1.0.0</div>
+      <div id="device-info-text" class="device-info">離線可愛版 v1.1.0</div>
 
-      <button id="btn-settings-close" class="action-btn primary full-width">完成</button>
+      <button id="btn-settings-close" class="candy-btn btn-pink full-width">完成</button>
     </div>
   </div>
 

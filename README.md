@@ -10,6 +10,9 @@
 
 > **日常使用建議（保留 M5Launcher）**：
 > CoreS3 與 Tab5 皆已安裝 **M5Launcher**。建議從網頁下載「**M5Launcher SD 卡專用 `.bin`**」（純 App `firmware.bin`）存進 microSD 卡，小朋友就能直接在螢幕選單自由切換對講機、英文單字樂園、藍牙遙控器等不同程式，不必每次接 USB 線重燒！
+>
+> **⚠️ 網頁同步更新規範（強制遵守）**：
+> **只要任何專案修改到程式或新增新的功能，請務必同步更新 [https://vincenthsu0708-blip.github.io/M5KidsProjects/](https://vincenthsu0708-blip.github.io/M5KidsProjects/) 網頁**（重新編譯並更新 `docs/firmware/` 內的 `.bin` / `.apk`、`docs/firmware/catalog.json` 與 `docs/index.html` 快捷導覽），確保網頁永遠提供最新版本下載。
 
 ---
 
@@ -19,6 +22,7 @@
 |---|---|---|---|
 | `projects/cores3-intercom` | 親子視訊對講機 (Intercom) | CoreS3 + Tab5 | 雙向 PTT 語音＋即時影像對講機，支援 SoftAP 直連與區網 Wi-Fi |
 | `projects/tab5-english-trainer` | 國小五年級英文單字樂園 | Tab5 | 教育部 108 課綱小五 160 字、離線真人標準/慢速發音、例句填空、Duolingo 風闖關測驗與多教材書架 |
+| `projects/eink-english-apk` | 國小五年級英文單字樂園 (Android 離線 APK) | 7～8 吋彩色 E-Ink / 手機 / TCL NXTPAPER 平板 | 複用小五 160 字題庫與 483 組真人語音，100% 離線 WebView APK，支援可愛馬卡龍電子紙高對比／草莓牛奶彩屏雙主題與家長防誤觸鎖定 |
 | `projects/cores3-ble-media` | CoreS3 BLE 藍牙多媒體遙控器 | CoreS3 | BLE HID 藍牙媒體遙控器（LVGL 介面＋FACES Gamepad3 實體按鍵支援） |
 
 ---

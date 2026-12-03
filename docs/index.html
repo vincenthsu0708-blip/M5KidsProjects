@@ -433,6 +433,75 @@
     }
     .fallback-links a:hover { text-decoration: underline; }
 
+    html { scroll-behavior: smooth; }
+
+    .quick-nav {
+      position: sticky;
+      top: 10px;
+      z-index: 40;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 10px 14px;
+      margin-bottom: 18px;
+      box-shadow: 0 8px 22px rgba(15, 23, 42, 0.08);
+    }
+
+    .quick-nav-label {
+      font-size: 0.84rem;
+      font-weight: 800;
+      color: var(--muted);
+      margin-right: 4px;
+      white-space: nowrap;
+    }
+
+    .quick-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: #f1f5f9;
+      border: 1px solid #dbe4f0;
+      color: var(--ink);
+      text-decoration: none;
+      font-size: 0.85rem;
+      font-weight: 700;
+      white-space: nowrap;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .quick-chip:hover {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .quick-chip.apk {
+      background: #eef2ff;
+      border-color: #c7d2fe;
+      color: #3730a3;
+    }
+
+    .quick-chip.apk:hover {
+      background: #4f46e5;
+      border-color: #4f46e5;
+      color: #fff;
+    }
+
+    .app-card {
+      scroll-margin-top: 84px;
+    }
+
+    #esptoolPanel {
+      scroll-margin-top: 84px;
+    }
+
     .toast {
       position: fixed;
       right: 20px;
@@ -503,6 +572,11 @@
       你的 CoreS3 與 Tab5 目前皆已安裝 M5Launcher。<strong>方式一（下載純 App <code>.bin</code> 放 SD 卡）不會覆蓋 M5Launcher</strong>；
       若使用<strong>方式二（USB 燒錄 <code>0x0</code> 合併檔）</strong>則會直接覆寫整顆 Flash（包含 M5Launcher），請確認需求再執行 USB 燒錄。
     </div>
+
+    <nav id="quickNav" class="quick-nav" aria-label="專案快捷導覽">
+      <span class="quick-nav-label">⚡ 快速跳轉：</span>
+      <a class="quick-chip" href="#esptoolPanel">🛠️ esptool-js 燒錄工具</a>
+    </nav>
 
     <div class="section-title">
       <h2>📦 可用兒童專案韌體</h2>
@@ -668,10 +742,22 @@
     function renderApps(apps) {
       appListEl.innerHTML = "";
       presetSelectEl.innerHTML = `<option value="">-- 請選擇雲端韌體 --</option>`;
+      const quickNavEl = document.getElementById("quickNav");
+      const quickChips = [`<span class="quick-nav-label">⚡ 快速跳轉：</span>`];
 
       for (const app of apps) {
         const card = document.createElement("article");
         card.className = "app-card";
+        card.id = `app-${app.id}`;
+
+        quickChips.push(
+          `<a class="quick-chip" href="#app-${app.id}">${app.icon || "🧩"} ${app.name}</a>`
+        );
+        if (app.android_apk) {
+          quickChips.push(
+            `<a class="quick-chip apk" href="#apk-${app.id}">🤖 Android 離線 APK</a>`
+          );
+        }
 
         const targetsHtml = (app.targets || []).map((t) => {
           const absSdUrl = new URL(t.sd_bin, window.location.href).href;
@@ -738,13 +824,13 @@
         ` : "";
 
         const androidApkHtml = app.android_apk ? `
-          <div style="margin-top:12px;padding:14px 16px;border-radius:14px;background:#eef2ff;border:1px solid #c7d2fe;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
+          <div id="apk-${app.id}" style="scroll-margin-top:84px;margin-top:12px;padding:14px 16px;border-radius:14px;background:#fdf2f8;border:1px solid #fbcfe8;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
             <div>
-              <div style="font-weight:700;color:#1e3a8a;font-size:0.95rem;">📱 ${app.android_apk.label}（${formatBytes(app.android_apk.size)}）</div>
-              <div style="font-size:0.84rem;color:#3730a3;margin-top:2px;">${app.android_apk.hint}</div>
-              <div style="font-size:0.78rem;color:#4f46e5;margin-top:2px;">版本：<code>v${app.android_apk.version || "1.0.0"}</code> ・ SHA256：<code>${(app.android_apk.sha256 || "").slice(0, 12)}</code></div>
+              <div style="font-weight:700;color:#831843;font-size:0.95rem;">🐰 ${app.android_apk.label}（${formatBytes(app.android_apk.size)}）</div>
+              <div style="font-size:0.84rem;color:#9d174d;margin-top:2px;">${app.android_apk.hint}</div>
+              <div style="font-size:0.78rem;color:#be185d;margin-top:2px;">版本：<code>v${app.android_apk.version || "1.1.0"}</code> ・ SHA256：<code>${(app.android_apk.sha256 || "").slice(0, 12)}</code></div>
             </div>
-            <a class="btn btn-usb" style="flex:0 0 auto;" href="./${app.android_apk.path}" download="${app.android_apk.filename}">
+            <a class="btn btn-usb" style="flex:0 0 auto;background:#db2777;" href="./${app.android_apk.path}" download="${app.android_apk.filename}">
               🤖 下載 Android APK
             </a>
           </div>
@@ -763,6 +849,11 @@
           ${androidApkHtml}
         `;
         appListEl.appendChild(card);
+      }
+
+      if (quickNavEl) {
+        quickChips.push(`<a class="quick-chip" href="#esptoolPanel">🛠️ esptool-js 燒錄工具</a>`);
+        quickNavEl.innerHTML = quickChips.join("");
       }
 
       document.querySelectorAll(".copy-url-btn").forEach((btn) => {
