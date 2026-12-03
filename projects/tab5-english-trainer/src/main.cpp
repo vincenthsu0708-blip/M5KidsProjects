@@ -13,17 +13,17 @@ namespace {
 
 constexpr int kScreenW = 1280;
 constexpr int kScreenH = 720;
-constexpr int kTopBarH = 88;
+constexpr int kTopBarH = 92;
 constexpr uint32_t kBatteryPollMs = 500;
+constexpr size_t kUnitsPerPage = 4;
 
-// Kawaii Strawberry-Milk & Macaron Pastel Palette (for Grade 5 Girls)
-constexpr uint32_t kColBg = 0xFFF5F8;          // 草莓牛奶淡粉底
-constexpr uint32_t kColDot = 0xFCE4EC;         // 淡粉波點裝飾
+// Kawaii Strawberry-Milk & Macaron Pastel Palette (Grade 5 Girls V2)
+constexpr uint32_t kColBg = 0xFFF4F8;          // 草莓牛奶淡粉底
 constexpr uint32_t kColCard = 0xFFFFFF;        // 純白圓角卡片
-constexpr uint32_t kColCardBorder = 0xF7CFE0;  // 櫻花粉邊框
-constexpr uint32_t kColShadow = 0xF0C4D8;      // 柔粉立體陰影
+constexpr uint32_t kColCardBorder = 0xF7C6DC;  // 櫻花粉邊框
+constexpr uint32_t kColShadow = 0xEEBED4;      // 柔粉立體陰影
 constexpr uint32_t kColInk = 0x4A2E3B;         // 溫柔可可紫棕文字
-constexpr uint32_t kColMuted = 0x8C6B7A;       // 柔和次要文字
+constexpr uint32_t kColMuted = 0x8A6778;       // 柔和次要文字
 constexpr uint32_t kColPink = 0xF472B6;        // 櫻花粉主色
 constexpr uint32_t kColPinkDark = 0xDB2777;    // 莓果粉陰影
 constexpr uint32_t kColPinkBg = 0xFCE7F3;      // 淡粉底
@@ -65,7 +65,7 @@ struct Tab5BatteryMonitor {
   uint8_t absentStreak = 0;
   uint8_t steadyIdleStreak = 0;
   int displayedPct = -1;
-  char lastBadge[36] = "電量偵測中";
+  char lastBadge[36] = "電量中";
   uint32_t lastBg = kColCard;
   uint32_t lastFg = kColInk;
 
@@ -80,25 +80,25 @@ struct Tab5BatteryMonitor {
       case State::Detecting:
         bgOut = kColCard;
         fgOut = kColMuted;
-        std::snprintf(out, len, "偵測電量");
+        std::snprintf(out, len, "偵測中");
         break;
       case State::UsbNoBattery:
         bgOut = kColSkyBg;
         fgOut = kColSkyDark;
-        std::snprintf(out, len, "USB 供電");
+        std::snprintf(out, len, "USB供電");
         break;
       case State::BatteryCharging:
         bgOut = kColMintBg;
         fgOut = kColMintDark;
-        std::snprintf(out, len, "%d%% 充電", displayedPct >= 0 ? displayedPct : 0);
+        std::snprintf(out, len, "%d%% 充", displayedPct >= 0 ? displayedPct : 0);
         break;
       case State::BatteryFullUsb:
         bgOut = kColMintBg;
         fgOut = kColMintDark;
         if (displayedPct >= 98) {
-          std::snprintf(out, len, "滿電 插電");
+          std::snprintf(out, len, "滿電中");
         } else {
-          std::snprintf(out, len, "%d%% 插電", displayedPct >= 0 ? displayedPct : 0);
+          std::snprintf(out, len, "%d%% 插", displayedPct >= 0 ? displayedPct : 0);
         }
         break;
       case State::BatteryDischarging:
@@ -109,7 +109,7 @@ struct Tab5BatteryMonitor {
           bgOut = kColCard;
           fgOut = kColInk;
         }
-        std::snprintf(out, len, "電量 %d%%", displayedPct >= 0 ? displayedPct : 0);
+        std::snprintf(out, len, "%d%%", displayedPct >= 0 ? displayedPct : 0);
         break;
     }
   }
@@ -223,6 +223,7 @@ enum class OverlayModal : uint8_t {
   kNone = 0,
   kVolume = 1,
   kSettings = 2,
+  kBookshelf = 3,
 };
 
 struct Rect {
@@ -245,11 +246,17 @@ enum ActionId : int {
   kActNone = 0,
   kActOpenVolumeModal,
   kActOpenSettingsModal,
+  kActOpenBookshelfModal,
+  kActSelectPack,
   kActCloseModal,
   kActSetVolume,
   kActStepVolume,
   kActSetBrightness,
   kActStepBrightness,
+  kActPetBunny,
+  kActHomePrevPage,
+  kActHomeNextPage,
+  kActHomeGotoPage,
   kActMistakes,
   kActOpenUnit,
   kActBackHome,
@@ -284,9 +291,28 @@ bool uiDirty = true;
 bool headerOnlyDirty = false;
 std::vector<HitZone> hitZones;
 
+size_t homePage = 0;
 size_t activeUnitIdx = 0;
 bool isMistakeSession = false;
 trainer::QuizMode lastQuizMode = trainer::QuizMode::kMixed;
+
+// Cute Mimi Bunny interactive quotes
+constexpr const char* kBunnyQuotes[5] = {
+    "一起加油喔！",
+    "妳超棒的！",
+    "左右滑看單元",
+    "天天進步！",
+    "點字聽發音～",
+};
+size_t bunnyQuoteIdx = 0;
+bool bunnyWink = false;
+
+// Touch swipe tracking for Home 2x2 unit carousel
+bool touchDown = false;
+int touchStartX = 0;
+int touchStartY = 0;
+int touchLastX = 0;
+int touchLastY = 0;
 
 // Flashcard state
 std::vector<size_t> cardList;
@@ -302,35 +328,44 @@ void addHit(int x, int y, int w, int h, ActionId id, int arg = 0) {
   hitZones.push_back(HitZone{{x, y, w, h}, static_cast<int>(id), arg});
 }
 
+size_t homeTotalPages() {
+  const size_t n = store.unitCount();
+  return std::max<size_t>(1, (n + kUnitsPerPage - 1) / kUnitsPerPage);
+}
+
+// Cute multi-color pastel polka-dot background with sparkles
 void drawKawaiiBg() {
   canvas.fillScreen(rgb(kColBg));
-  // Subtle pastel polka-dot pattern for warm storybook feel
-  const uint32_t dot = rgb(kColDot);
-  for (int y = 112; y < kScreenH; y += 64) {
-    const int offset = ((y / 64) % 2) * 32;
-    for (int x = 24 + offset; x < kScreenW; x += 64) {
-      canvas.fillCircle(x, y, 4, dot);
+  static const uint32_t kDotColors[5] = {
+      0xFCE1EE, 0xEDE9FE, 0xE0F2FE, 0xFEF3C7, 0xDCFCE7
+  };
+  int idx = 0;
+  for (int y = 114; y < kScreenH; y += 58) {
+    const int offset = ((y / 58) % 2) * 34;
+    for (int x = 22 + offset; x < kScreenW; x += 68) {
+      const int r = (idx % 3 == 0) ? 7 : 4;
+      canvas.fillCircle(x, y, r, rgb(kDotColors[idx % 5]));
+      ++idx;
     }
   }
 }
 
 void drawButton3D(int x, int y, int w, int h, uint32_t faceCol, uint32_t shadowCol,
-                  int radius = 20) {
-  canvas.fillRoundRect(x, y + 5, w, h, radius, rgb(shadowCol));
+                  int radius = 22) {
+  canvas.fillRoundRect(x, y + 6, w, h, radius, rgb(shadowCol));
   canvas.fillRoundRect(x, y, w, h, radius, rgb(faceCol));
-  // Cute glossy highlight strip near top of candy button
-  canvas.fillRoundRect(x + 14, y + 5, w - 28, 5, 3, rgb(0xFFFFFF));
+  canvas.fillRoundRect(x + 16, y + 6, w - 32, 6, 3, rgb(0xFFFFFF));
 }
 
 void drawSoftCard(int x, int y, int w, int h, uint32_t fillCol, uint32_t borderCol,
-                  int radius = 22, int borderW = 3) {
-  canvas.fillRoundRect(x, y + 4, w, h, radius, rgb(kColShadow));
+                  int radius = 24, int borderW = 3) {
+  canvas.fillRoundRect(x, y + 5, w, h, radius, rgb(kColShadow));
   canvas.fillRoundRect(x, y, w, h, radius, rgb(borderCol));
   canvas.fillRoundRect(x + borderW, y + borderW, w - borderW * 2, h - borderW * 2,
                        std::max(4, radius - borderW), rgb(fillCol));
 }
 
-void drawPill(int x, int y, int w, int h, uint32_t fillCol, uint32_t borderCol, int radius = 16) {
+void drawPill(int x, int y, int w, int h, uint32_t fillCol, uint32_t borderCol, int radius = 18) {
   canvas.fillRoundRect(x, y, w, h, radius, rgb(borderCol));
   canvas.fillRoundRect(x + 2, y + 2, w - 4, h - 4, std::max(4, radius - 2), rgb(fillCol));
 }
@@ -361,6 +396,14 @@ void drawStarIcon(int cx, int cy, int r, uint32_t color) {
   canvas.fillTriangle(cx, cy + r, cx - r * 8 / 10, cy - r * 3 / 10, cx + r * 8 / 10, cy - r * 3 / 10, c);
 }
 
+void drawSparkle(int cx, int cy, int r, uint32_t color) {
+  const uint32_t c = rgb(color);
+  canvas.fillTriangle(cx, cy - r, cx - r / 3, cy, cx + r / 3, cy, c);
+  canvas.fillTriangle(cx, cy + r, cx - r / 3, cy, cx + r / 3, cy, c);
+  canvas.fillTriangle(cx - r, cy, cx, cy - r / 3, cx, cy + r / 3, c);
+  canvas.fillTriangle(cx + r, cy, cx, cy - r / 3, cx, cy + r / 3, c);
+}
+
 void drawGearIcon(int cx, int cy, int r, uint32_t color) {
   const uint32_t c = rgb(color);
   for (int i = 0; i < 8; ++i) {
@@ -388,54 +431,75 @@ void drawSunIcon(int cx, int cy, int r, uint32_t color) {
 
 void drawBatteryIcon(int x, int y, int pct, uint32_t fgColor) {
   const uint32_t fg = rgb(fgColor);
-  canvas.drawRoundRect(x, y, 26, 14, 3, fg);
-  canvas.fillRect(x + 26, y + 4, 3, 6, fg);
+  canvas.drawRoundRect(x, y, 28, 16, 4, fg);
+  canvas.fillRect(x + 28, y + 4, 3, 8, fg);
   if (pct >= 0) {
-    const int fillW = std::max(2, (20 * pct) / 100);
-    canvas.fillRect(x + 3, y + 3, fillW, 8, fg);
+    const int fillW = std::max(2, (22 * pct) / 100);
+    canvas.fillRect(x + 3, y + 3, fillW, 10, fg);
   }
 }
 
-// Cute Kawaii Bunny Mascot ("Mimi 兔") drawn in crisp vector shapes
-void drawKawaiiBunny(int cx, int cy, int r, bool happy = true) {
-  // Long bunny ears
-  canvas.fillEllipse(cx - r * 45 / 100, cy - r * 115 / 100, r * 28 / 100, r * 62 / 100, rgb(0xFFFFFF));
-  canvas.drawEllipse(cx - r * 45 / 100, cy - r * 115 / 100, r * 28 / 100, r * 62 / 100, rgb(kColPink));
-  canvas.fillEllipse(cx - r * 45 / 100, cy - r * 112 / 100, r * 14 / 100, r * 42 / 100, rgb(0xFBCFE8));
+// Large Adorable Kawaii Bunny Mascot ("Mimi 小兔兔") with big ears, pink bow, rosy cheeks & sparkles
+void drawKawaiiBunny(int cx, int cy, int r, bool happy = true, bool wink = false) {
+  // Soft pink aura halo behind large bunny
+  if (r >= 40) {
+    canvas.fillCircle(cx, cy + 4, r + 14, rgb(kColPinkBg));
+    drawSparkle(cx - r - 12, cy - r + 6, 10, kColHoney);
+    drawHeartIcon(cx + r + 10, cy - r + 14, 9, kColPink);
+  }
 
-  canvas.fillEllipse(cx + r * 45 / 100, cy - r * 115 / 100, r * 28 / 100, r * 62 / 100, rgb(0xFFFFFF));
-  canvas.drawEllipse(cx + r * 45 / 100, cy - r * 115 / 100, r * 28 / 100, r * 62 / 100, rgb(kColPink));
-  canvas.fillEllipse(cx + r * 45 / 100, cy - r * 112 / 100, r * 14 / 100, r * 42 / 100, rgb(0xFBCFE8));
+  // Long bunny ears (outer white + pink outline + inner strawberry pink)
+  const int earDx = r * 42 / 100;
+  const int earY = cy - r * 112 / 100;
+  const int earRx = r * 28 / 100;
+  const int earRy = r * 66 / 100;
 
-  // Head
-  canvas.fillCircle(cx, cy, r, rgb(0xFFFFFF));
-  canvas.drawCircle(cx, cy, r, rgb(kColPink));
+  canvas.fillEllipse(cx - earDx, earY, earRx + 2, earRy + 2, rgb(kColPink));
+  canvas.fillEllipse(cx - earDx, earY, earRx - 1, earRy - 1, rgb(0xFFFFFF));
+  canvas.fillEllipse(cx - earDx, earY + 3, earRx / 2, earRy * 65 / 100, rgb(0xFBCFE8));
 
-  // Little pink bow on right ear
-  const int bx = cx + r * 42 / 100;
-  const int by = cy - r * 68 / 100;
-  canvas.fillTriangle(bx, by, bx - r * 28 / 100, by - r * 16 / 100, bx - r * 28 / 100, by + r * 16 / 100, rgb(kColPinkDark));
-  canvas.fillTriangle(bx, by, bx + r * 28 / 100, by - r * 16 / 100, bx + r * 28 / 100, by + r * 16 / 100, rgb(kColPinkDark));
-  canvas.fillCircle(bx, by, std::max(2, r / 8), rgb(kColHoney));
+  canvas.fillEllipse(cx + earDx, earY, earRx + 2, earRy + 2, rgb(kColPink));
+  canvas.fillEllipse(cx + earDx, earY, earRx - 1, earRy - 1, rgb(0xFFFFFF));
+  canvas.fillEllipse(cx + earDx, earY + 3, earRx / 2, earRy * 65 / 100, rgb(0xFBCFE8));
 
-  // Eyes
-  const int eyeR = std::max(2, r / 7);
-  canvas.fillCircle(cx - r * 32 / 100, cy - r * 10 / 100, eyeR, rgb(kColInk));
-  canvas.fillCircle(cx + r * 32 / 100, cy - r * 10 / 100, eyeR, rgb(kColInk));
-  canvas.fillCircle(cx - r * 32 / 100 - 1, cy - r * 10 / 100 - 1, std::max(1, eyeR / 2), rgb(0xFFFFFF));
-  canvas.fillCircle(cx + r * 32 / 100 - 1, cy - r * 10 / 100 - 1, std::max(1, eyeR / 2), rgb(0xFFFFFF));
+  // Fluffy head with warm outline
+  canvas.fillCircle(cx, cy, r + 2, rgb(kColPink));
+  canvas.fillCircle(cx, cy, r - 1, rgb(0xFFFFFF));
 
-  // Rosy cheeks
-  canvas.fillEllipse(cx - r * 54 / 100, cy + r * 16 / 100, r * 18 / 100, r * 11 / 100, rgb(0xFDA4AF));
-  canvas.fillEllipse(cx + r * 54 / 100, cy + r * 16 / 100, r * 18 / 100, r * 11 / 100, rgb(0xFDA4AF));
+  // Cute big ribbon bow on right ear base
+  const int bx = cx + r * 46 / 100;
+  const int by = cy - r * 66 / 100;
+  const int bw = r * 34 / 100;
+  const int bh = r * 20 / 100;
+  canvas.fillTriangle(bx, by, bx - bw, by - bh, bx - bw, by + bh, rgb(kColPinkDark));
+  canvas.fillTriangle(bx, by, bx + bw, by - bh, bx + bw, by + bh, rgb(kColPinkDark));
+  canvas.fillCircle(bx, by, std::max(3, r / 7), rgb(kColHoney));
 
-  // Cute pink nose & mouth
-  canvas.fillCircle(cx, cy + r * 8 / 100, std::max(2, r / 9), rgb(kColPink));
-  if (happy) {
-    canvas.drawArc(cx - r * 10 / 100, cy + r * 18 / 100, r * 10 / 100, r * 12 / 100, 15, 165, rgb(kColInk));
-    canvas.drawArc(cx + r * 10 / 100, cy + r * 18 / 100, r * 10 / 100, r * 12 / 100, 15, 165, rgb(kColInk));
+  // Sparkling eyes (or cute wink!)
+  const int eyeDx = r * 33 / 100;
+  const int eyeY = cy - r * 8 / 100;
+  const int eyeR = std::max(3, r / 7);
+
+  canvas.fillCircle(cx - eyeDx, eyeY, eyeR, rgb(kColInk));
+  canvas.fillCircle(cx - eyeDx - eyeR / 3, eyeY - eyeR / 3, std::max(1, eyeR / 2), rgb(0xFFFFFF));
+  if (wink) {
+    canvas.drawArc(cx + eyeDx, eyeY + 2, eyeR, eyeR + 2, 195, 345, rgb(kColInk));
   } else {
-    canvas.drawLine(cx - r * 14 / 100, cy + r * 26 / 100, cx + r * 14 / 100, cy + r * 26 / 100, rgb(kColInk));
+    canvas.fillCircle(cx + eyeDx, eyeY, eyeR, rgb(kColInk));
+    canvas.fillCircle(cx + eyeDx - eyeR / 3, eyeY - eyeR / 3, std::max(1, eyeR / 2), rgb(0xFFFFFF));
+  }
+
+  // Big rosy blush cheeks
+  canvas.fillEllipse(cx - r * 54 / 100, cy + r * 18 / 100, r * 20 / 100, r * 12 / 100, rgb(0xFDA4AF));
+  canvas.fillEllipse(cx + r * 54 / 100, cy + r * 18 / 100, r * 20 / 100, r * 12 / 100, rgb(0xFDA4AF));
+
+  // Pink button nose & cute "w" smile
+  canvas.fillEllipse(cx, cy + r * 8 / 100, std::max(3, r / 8), std::max(2, r / 11), rgb(kColPink));
+  if (happy) {
+    canvas.drawArc(cx - r * 11 / 100, cy + r * 19 / 100, r * 10 / 100, r * 13 / 100, 15, 165, rgb(kColInk));
+    canvas.drawArc(cx + r * 11 / 100, cy + r * 19 / 100, r * 10 / 100, r * 13 / 100, 15, 165, rgb(kColInk));
+  } else {
+    canvas.drawLine(cx - r * 14 / 100, cy + r * 28 / 100, cx + r * 14 / 100, cy + r * 28 / 100, rgb(kColInk));
   }
 }
 
@@ -491,155 +555,230 @@ void drawWrappedEnglish(const String& text, int cx, int startY, int maxWidth,
 }
 
 void drawBatteryPill(int x, int y, int w, int h) {
-  drawPill(x, y, w, h, batteryMonitor.lastBg, kColCardBorder, 16);
-  drawBatteryIcon(x + 12, y + h / 2 - 7, batteryMonitor.displayedPct, batteryMonitor.lastFg);
-  drawTextLeft(batteryMonitor.lastBadge, x + 48, y + h / 2, &fonts::efontTW_24_b, 0.78f,
+  drawPill(x, y, w, h, batteryMonitor.lastBg, kColCardBorder, 18);
+  drawBatteryIcon(x + 12, y + h / 2 - 8, batteryMonitor.displayedPct, batteryMonitor.lastFg);
+  drawTextLeft(batteryMonitor.lastBadge, x + 50, y + h / 2, &fonts::efontTW_24_b, 1.0f,
                batteryMonitor.lastFg);
 }
 
 void drawVolumePill(int x, int y, int w, int h) {
   const uint8_t vol = store.volumeStep();
-  const String label = (vol == 0) ? "靜音" : ("音量 " + String(vol));
+  const String label = (vol == 0) ? "靜音" : ("音量" + String(vol));
   const uint32_t bg = (vol == 0) ? 0xF1F5F9 : kColSkyBg;
   const uint32_t bd = (vol == 0) ? 0xCBD5E1 : kColSky;
   const uint32_t ink = (vol == 0) ? kColMuted : kColSkyDark;
-  drawPill(x, y, w, h, bg, bd, 16);
+  drawPill(x, y, w, h, bg, bd, 18);
   drawSpeakerIcon(x + 24, y + h / 2, 2, ink);
-  drawTextLeft(label, x + 44, y + h / 2, &fonts::efontTW_24_b, 0.85f, ink);
+  drawTextLeft(label, x + 46, y + h / 2, &fonts::efontTW_24_b, 1.05f, ink);
   addHit(x, y, w, h, kActOpenVolumeModal);
 }
 
-// ========================== SCREEN 1: HOME ==========================
+// ========================== SCREEN 1: HOME (KAWAII V2 + 2x2 SWIPE CAROUSEL) ==========================
 void renderHomeHeader() {
   canvas.fillRect(0, 0, kScreenW, kTopBarH, rgb(kColCard));
-  canvas.fillRect(0, kTopBarH - 3, kScreenW, 3, rgb(kColCardBorder));
+  canvas.fillRect(0, kTopBarH - 4, kScreenW, 4, rgb(kColCardBorder));
 
-  // Cute Bunny Mascot + Title
-  drawKawaiiBunny(52, 54, 22, true);
-  drawTextLeft("小五英文單字樂園", 92, 32, &fonts::efontTW_24_b, 1.25f, kColPinkDark);
-  String subInfo = "已熟記 " + String(store.totalMasteredCount()) + "/" +
-                   String(store.wordCount()) + " 字  |  連勝 " + String(store.streak()) +
-                   "  |  " + String(store.totalXp()) + " XP";
-  drawTextLeft(subInfo, 94, 65, &fonts::efontTW_24_b, 0.82f, kColMuted);
+  // Decorative pastel hearts on header left
+  drawHeartIcon(34, 46, 13, kColPink);
+  drawTextLeft("英文單字樂園", 60, 46, &fonts::efontTW_24_b, 1.45f, kColPinkDark);
 
-  // Mistakes Review button
-  const size_t mistakes = store.mistakeWords().size();
-  const uint32_t mBg = mistakes > 0 ? kColCoralBg : 0xF8FAFC;
-  const uint32_t mBd = mistakes > 0 ? kColCoral : 0xE2E8F0;
-  const uint32_t mInk = mistakes > 0 ? kColCoralDark : kColMuted;
-  drawPill(614, 18, 174, 52, mBg, mBd, 16);
-  drawTextCentered("錯題本(" + String(mistakes) + ")", 701, 44, &fonts::efontTW_24_b, 0.88f, mInk);
-  if (mistakes > 0) {
-    addHit(614, 18, 174, 52, kActMistakes);
-  }
+  // Course Pack Switcher Pill (Bookshelf)
+  const String& packTitle = store.activePack().titleZh;
+  drawPill(322, 16, 368, 58, kColLavBg, kColLav, 20);
+  drawStarIcon(350, 45, 11, kColLavDark);
+  drawTextLeft(packTitle + " v", 374, 45, &fonts::efontTW_24_b, 1.12f, kColLavDark);
+  addHit(322, 16, 368, 58, kActOpenBookshelfModal);
 
-  // Battery Pill (matching intercom)
-  drawBatteryPill(798, 18, 172, 52);
+  // Battery Pill
+  drawBatteryPill(706, 16, 178, 58);
 
-  // Volume 10-step button
-  drawVolumePill(980, 18, 146, 52);
+  // Volume 10-step Pill
+  drawVolumePill(898, 16, 168, 58);
 
-  // Settings button (Brightness + Volume)
-  drawPill(1136, 18, 122, 52, kColPinkBg, kColPink, 16);
-  drawGearIcon(1162, 44, 11, kColPinkDark);
-  drawTextLeft("設定", 1182, 44, &fonts::efontTW_24_b, 0.9f, kColPinkDark);
-  addHit(1136, 18, 122, 52, kActOpenSettingsModal);
+  // Settings Pill (Brightness + Volume)
+  drawPill(1080, 16, 176, 58, kColPinkBg, kColPink, 20);
+  drawGearIcon(1114, 45, 13, kColPinkDark);
+  drawTextLeft("設定", 1140, 45, &fonts::efontTW_24_b, 1.2f, kColPinkDark);
+  addHit(1080, 16, 176, 58, kActOpenSettingsModal);
 }
 
 void renderHome() {
   drawKawaiiBg();
   renderHomeHeader();
 
-  // SD Audio Pack status banner
-  const int stripY = 98;
+  // ---- LEFT SIDEBAR: Big Cute Mimi Bunny Mascot + Stats + Mistakes ----
+  const int lx = 24;
+  const int ly = 112;
+  const int lw = 286;
+  const int lh = 584;
+  drawSoftCard(lx, ly, lw, lh, kColCard, kColCardBorder, 28, 3);
+
+  // Speech bubble above Mimi Bunny
+  drawPill(lx + 18, ly + 18, lw - 36, 58, kColPinkBg, kColPink, 20);
+  drawTextCentered(kBunnyQuotes[bunnyQuoteIdx], lx + lw / 2, ly + 47,
+                   &fonts::efontTW_24_b, 1.15f, kColPinkDark);
+
+  // Large Mimi Bunny (r = 54 px!) - tappable for fun interaction
+  drawKawaiiBunny(lx + lw / 2, ly + 206, 54, true, bunnyWink);
+  addHit(lx + 24, ly + 86, lw - 48, 194, kActPetBunny);
+
+  // Audio Pack ready indicator badge
   if (audioPlayer.hasAudioPack()) {
-    canvas.fillRoundRect(28, stripY, kScreenW - 56, 36, 12, rgb(kColMintBg));
-    drawStarIcon(48, stripY + 18, 8, kColMintDark);
-    drawTextLeft("SD 離線真人語音包已就緒！點任何單字或例句都會發音喔～",
-                 66, stripY + 18, &fonts::efontTW_24_b, 0.8f, kColMintDark);
+    drawPill(lx + 20, ly + 290, lw - 40, 44, kColMintBg, kColMint, 16);
+    drawTextCentered("SD 語音已就緒", lx + lw / 2, ly + 312,
+                     &fonts::efontTW_24_b, 1.0f, kColMintDark);
   } else {
-    canvas.fillRoundRect(28, stripY, kScreenW - 56, 36, 12, rgb(kColHoneyBg));
-    drawTextLeft("小提示：尚未偵測到 SD 語音包 (/english_trainer/audio)，文字複習與測驗一樣好玩！",
-                 46, stripY + 18, &fonts::efontTW_24_b, 0.8f, 0x92400E);
+    drawPill(lx + 20, ly + 290, lw - 40, 44, kColHoneyBg, kColHoney, 16);
+    drawTextCentered("無 SD 語音檔", lx + lw / 2, ly + 312,
+                     &fonts::efontTW_24_b, 1.0f, 0x92400E);
   }
 
-  // 10 Cute Macaron Unit Cards (2 rows x 5 cols)
-  const int startX = 28;
-  const int startY = 148;
-  const int gapX = 18;
-  const int gapY = 20;
-  const int cardW = (kScreenW - startX * 2 - gapX * 4) / 5;
-  const int cardH = 264;
+  // Mastered + Streak + XP cards
+  drawPill(lx + 20, ly + 348, lw - 40, 56, kColBg, kColCardBorder, 16);
+  drawTextCentered("熟記 " + String(store.totalMasteredCount()) + "/" + String(store.wordCount()),
+                   lx + lw / 2, ly + 376, &fonts::efontTW_24_b, 1.15f, kColInk);
 
-  const size_t nUnits = std::min<size_t>(store.unitCount(), 10);
-  for (size_t i = 0; i < nUnits; ++i) {
-    const int col = static_cast<int>(i % 5);
-    const int row = static_cast<int>(i / 5);
-    const int x = startX + col * (cardW + gapX);
-    const int y = startY + row * (cardH + gapY);
+  drawPill(lx + 20, ly + 414, lw - 40, 56, kColHoneyBg, kColHoney, 16);
+  drawTextCentered("連勝 " + String(store.streak()) + "  |  " + String(store.totalXp()) + " XP",
+                   lx + lw / 2, ly + 442, &fonts::efontTW_24_b, 1.0f, 0x92400E);
 
-    const trainer::UnitInfo& u = store.unit(i);
-    const auto uWords = store.wordsInUnit(i);
+  // Mistakes Review big candy button
+  const size_t mistakes = store.mistakeWords().size();
+  drawButton3D(lx + 20, ly + 486, lw - 40, 74,
+               mistakes > 0 ? kColCoral : 0xE2D5DC,
+               mistakes > 0 ? kColCoralDark : 0xC4B5BE, 20);
+  drawTextCentered("錯題複習 (" + String(mistakes) + ")", lx + lw / 2, ly + 523,
+                   &fonts::efontTW_24_b, 1.2f, 0xFFFFFF);
+  if (mistakes > 0) {
+    addHit(lx + 20, ly + 486, lw - 40, 74, kActMistakes);
+  }
+
+  // ---- RIGHT AREA: 2x2 Large Spacious Unit Cards + Round ◀/▶ Arrows + Page Dots ----
+  const size_t totalPages = homeTotalPages();
+  if (homePage >= totalPages) homePage = totalPages - 1;
+
+  // Big Round Left / Right Page Arrows
+  const int arrowR = 34;
+  const int leftArrowCx = 352;
+  const int rightArrowCx = 1236;
+  const int arrowCy = 374;
+
+  const bool canPrev = (homePage > 0);
+  const bool canNext = (homePage + 1 < totalPages);
+
+  canvas.fillCircle(leftArrowCx, arrowCy + 4, arrowR, rgb(canPrev ? kColPinkDark : 0xD8C6D0));
+  canvas.fillCircle(leftArrowCx, arrowCy, arrowR, rgb(canPrev ? kColPink : 0xF1E4EC));
+  drawTextCentered("<", leftArrowCx - 2, arrowCy, &fonts::FreeSansBold24pt7b, 1.0f, 0xFFFFFF);
+  if (canPrev) {
+    addHit(leftArrowCx - arrowR - 8, arrowCy - arrowR - 20, arrowR * 2 + 16, arrowR * 2 + 40,
+           kActHomePrevPage);
+  }
+
+  canvas.fillCircle(rightArrowCx, arrowCy + 4, arrowR, rgb(canNext ? kColPinkDark : 0xD8C6D0));
+  canvas.fillCircle(rightArrowCx, arrowCy, arrowR, rgb(canNext ? kColPink : 0xF1E4EC));
+  drawTextCentered(">", rightArrowCx + 2, arrowCy, &fonts::FreeSansBold24pt7b, 1.0f, 0xFFFFFF);
+  if (canNext) {
+    addHit(rightArrowCx - arrowR - 8, arrowCy - arrowR - 20, arrowR * 2 + 16, arrowR * 2 + 40,
+           kActHomeNextPage);
+  }
+
+  // 2x2 Spacious Unit Cards (each 386 x 244 px!)
+  const int gridX = 400;
+  const int gridY = 114;
+  const int gapX = 22;
+  const int gapY = 24;
+  const int cardW = 386;
+  const int cardH = 246;
+
+  const size_t firstUnit = homePage * kUnitsPerPage;
+  const size_t endUnit = std::min(store.unitCount(), firstUnit + kUnitsPerPage);
+
+  for (size_t uIdx = firstUnit; uIdx < endUnit; ++uIdx) {
+    const size_t slot = uIdx - firstUnit;
+    const int col = static_cast<int>(slot % 2);
+    const int row = static_cast<int>(slot / 2);
+    const int x = gridX + col * (cardW + gapX);
+    const int y = gridY + row * (cardH + gapY);
+
+    const trainer::UnitInfo& u = store.unit(uIdx);
+    const auto uWords = store.wordsInUnit(uIdx);
     const size_t totalW = uWords.size();
-    const size_t masteredW = store.masteredCountInUnit(i);
+    const size_t masteredW = store.masteredCountInUnit(uIdx);
     const int pct = totalW > 0 ? static_cast<int>((masteredW * 100) / totalW) : 0;
 
-    drawSoftCard(x, y, cardW, cardH, kColCard, kColCardBorder, 24, 3);
+    drawSoftCard(x, y, cardW, cardH, kColCard, kColCardBorder, 28, 3);
 
-    // Macaron pastel header ribbon
-    canvas.fillRoundRect(x + 3, y + 3, cardW - 6, 78, 21, rgb(u.colorRgb));
-    canvas.fillRect(x + 3, y + 54, cardW - 6, 27, rgb(u.colorRgb));
-    // Cute tiny sparkle dots in header
-    canvas.fillCircle(x + 22, y + 22, 4, rgb(0xFFFFFF));
-    canvas.fillCircle(x + cardW - 22, y + 22, 4, rgb(0xFFFFFF));
+    // Colorful Macaron Header Ribbon with cute white polka dots
+    canvas.fillRoundRect(x + 3, y + 3, cardW - 6, 74, 25, rgb(u.colorRgb));
+    canvas.fillRect(x + 3, y + 50, cardW - 6, 27, rgb(u.colorRgb));
+    canvas.fillCircle(x + 26, y + 24, 5, rgb(0xFFFFFF));
+    canvas.fillCircle(x + 42, y + 36, 3, rgb(0xFFFFFF));
+    canvas.fillCircle(x + cardW - 26, y + 24, 5, rgb(0xFFFFFF));
+    canvas.fillCircle(x + cardW - 42, y + 36, 3, rgb(0xFFFFFF));
 
-    drawTextCentered("UNIT " + String(i + 1), x + cardW / 2, y + 27,
-                     &fonts::FreeSansBold12pt7b, 0.9f, 0xFFFFFF);
-    drawTextCentered(u.titleEn, x + cardW / 2, y + 58,
-                     &fonts::FreeSans9pt7b, 1.0f, 0xFFF5F8);
+    drawTextCentered("UNIT " + String(uIdx + 1) + "  -  " + u.titleEn,
+                     x + cardW / 2, y + 40, &fonts::FreeSansBold12pt7b, 1.05f, 0xFFFFFF);
 
-    // Chinese title
-    drawTextCentered(u.titleZh, x + cardW / 2, y + 120, &fonts::efontTW_24_b, 1.25f, kColInk);
+    // BIG readable Chinese Unit Title (1.75x = 42 px!)
+    drawTextCentered(u.titleZh, x + cardW / 2, y + 126, &fonts::efontTW_24_b, 1.75f, kColInk);
 
-    // 3 cute hearts/stars progress
+    // 3 Big Golden Stars + Word Count
     const int stars = (pct >= 90) ? 3 : (pct >= 50 ? 2 : (pct >= 20 ? 1 : 0));
     for (int s = 0; s < 3; ++s) {
-      drawStarIcon(x + cardW / 2 - 36 + s * 36, y + 168, 13,
-                   s < stars ? kColHoney : 0xF3E8EE);
+      drawStarIcon(x + 76 + s * 40, y + 182, 15, s < stars ? kColHoney : 0xF3E4EC);
     }
+    drawTextLeft(String(masteredW) + " / " + String(totalW) + " 字",
+                 x + 220, y + 182, &fonts::efontTW_24_b, 1.15f, kColMuted);
 
-    // Pastel progress bar
-    const int barX = x + 20;
-    const int barY = y + 202;
-    const int barW = cardW - 40;
-    canvas.fillRoundRect(barX, barY, barW, 14, 7, rgb(0xF8E7F0));
+    // Thick Cute Progress Bar
+    const int barX = x + 28;
+    const int barY = y + 212;
+    const int barW = cardW - 56;
+    canvas.fillRoundRect(barX, barY, barW, 18, 9, rgb(0xF8E4EE));
     if (pct > 0) {
-      const int fillW = std::max(14, (barW * pct) / 100);
-      canvas.fillRoundRect(barX, barY, fillW, 14, 7, rgb(u.colorRgb));
+      const int fillW = std::max(18, (barW * pct) / 100);
+      canvas.fillRoundRect(barX, barY, fillW, 18, 9, rgb(u.colorRgb));
     }
 
-    drawTextCentered(String(masteredW) + " / " + String(totalW) + " 字",
-                     x + cardW / 2, y + 236, &fonts::efontTW_24_b, 0.82f, kColMuted);
-
-    addHit(x, y, cardW, cardH, kActOpenUnit, static_cast<int>(i));
+    addHit(x, y, cardW, cardH, kActOpenUnit, static_cast<int>(uIdx));
   }
+
+  // Bottom Pastel Page Indicator Dots (● ○ ○) + page number
+  const int dotsY = 668;
+  const int dotsCenterX = 794;
+  const int dotSpacing = 44;
+  const int startDotX = dotsCenterX - static_cast<int>((totalPages - 1) * dotSpacing) / 2;
+
+  for (size_t p = 0; p < totalPages; ++p) {
+    const int dx = startDotX + static_cast<int>(p) * dotSpacing;
+    if (p == homePage) {
+      canvas.fillRoundRect(dx - 18, dotsY - 10, 36, 20, 10, rgb(kColPink));
+    } else {
+      canvas.fillCircle(dx, dotsY, 10, rgb(0xE8C9D8));
+    }
+    addHit(dx - 20, dotsY - 22, 40, 44, kActHomeGotoPage, static_cast<int>(p));
+  }
+
+  drawTextLeft("第 " + String(homePage + 1) + " / " + String(totalPages) + " 頁（可左右滑動）",
+               startDotX + static_cast<int>(totalPages) * dotSpacing + 16, dotsY,
+               &fonts::efontTW_24_b, 1.0f, kColMuted);
 }
 
 // ========================== SCREEN 2: UNIT HUB ==========================
 void renderUnitHubHeader() {
   const trainer::UnitInfo& u = store.unit(activeUnitIdx);
   canvas.fillRect(0, 0, kScreenW, kTopBarH, rgb(kColCard));
-  canvas.fillRect(0, kTopBarH - 3, kScreenW, 3, rgb(kColCardBorder));
+  canvas.fillRect(0, kTopBarH - 4, kScreenW, 4, rgb(kColCardBorder));
 
-  drawButton3D(24, 16, 136, 52, kColPinkBg, kColPink, 16);
-  drawTextCentered("< 主頁", 92, 42, &fonts::efontTW_24_b, 1.0f, kColPinkDark);
-  addHit(24, 16, 136, 52, kActBackHome);
+  drawButton3D(24, 16, 152, 56, kColPinkBg, kColPink, 18);
+  drawTextCentered("< 主頁", 100, 44, &fonts::efontTW_24_b, 1.25f, kColPinkDark);
+  addHit(24, 16, 152, 56, kActBackHome);
 
-  drawTextLeft("Unit " + String(activeUnitIdx + 1) + "  " + u.titleZh + "  (" + u.titleEn + ")",
-               184, 44, &fonts::efontTW_24_b, 1.2f, kColInk);
+  drawTextLeft("Unit " + String(activeUnitIdx + 1) + "  " + u.titleZh,
+               196, 46, &fonts::efontTW_24_b, 1.45f, kColInk);
 
-  drawBatteryPill(936, 18, 172, 52);
-  drawVolumePill(1118, 18, 140, 52);
+  drawBatteryPill(894, 16, 178, 58);
+  drawVolumePill(1086, 16, 170, 58);
 }
 
 void renderUnitHub() {
@@ -650,49 +789,50 @@ void renderUnitHub() {
   const auto uWords = store.wordsInUnit(activeUnitIdx);
   const size_t masteredW = store.masteredCountInUnit(activeUnitIdx);
 
-  // Left: Cute Unit Summary + Flashcard Big Action
-  drawSoftCard(36, 118, 560, 560, kColCard, kColCardBorder, 26, 3);
-  canvas.fillRoundRect(39, 121, 554, 124, 23, rgb(u.colorRgb));
-  canvas.fillRect(39, 200, 554, 45, rgb(u.colorRgb));
+  // Left: Cute Unit Summary + Big Bunny + Flashcard Big Action
+  drawSoftCard(32, 114, 564, 580, kColCard, kColCardBorder, 28, 3);
+  canvas.fillRoundRect(35, 117, 558, 138, 25, rgb(u.colorRgb));
+  canvas.fillRect(35, 204, 558, 51, rgb(u.colorRgb));
 
-  drawKawaiiBunny(110, 194, 26, true);
-  drawTextLeft(u.titleZh, 158, 166, &fonts::efontTW_24_b, 1.7f, 0xFFFFFF);
-  drawTextLeft(u.titleEn + "  -  " + String(uWords.size()) + " Words",
-               160, 216, &fonts::FreeSansBold12pt7b, 1.0f, 0xFFF5F8);
+  drawKawaiiBunny(114, 198, 34, true, false);
+  drawTextLeft(u.titleZh, 172, 166, &fonts::efontTW_24_b, 1.95f, 0xFFFFFF);
+  drawTextLeft(u.titleEn + "  (" + String(uWords.size()) + " 字)",
+               174, 224, &fonts::efontTW_24_b, 1.1f, 0xFFF5F8);
 
-  drawTextCentered("已熟記進度：" + String(masteredW) + " / " + String(uWords.size()) + " 字",
-                   316, 294, &fonts::efontTW_24_b, 1.15f, kColInk);
+  drawTextCentered("已熟記：" + String(masteredW) + " / " + String(uWords.size()) + " 字",
+                   314, 296, &fonts::efontTW_24_b, 1.35f, kColInk);
 
-  int chipX = 68;
+  // Word preview chips (6 larger, readable chips)
+  int chipX = 62;
   int chipY = 336;
-  for (size_t i = 0; i < std::min<size_t>(uWords.size(), 8); ++i) {
+  for (size_t i = 0; i < std::min<size_t>(uWords.size(), 6); ++i) {
     const String& w = store.word(uWords[i]).word;
-    const int cw = 122;
-    drawPill(chipX, chipY, cw, 44, kColBg, kColCardBorder, 14);
-    drawTextCentered(w, chipX + cw / 2, chipY + 22, &fonts::FreeSans9pt7b, 1.0f, kColInk);
-    chipX += cw + 8;
-    if ((i + 1) % 4 == 0) {
-      chipX = 68;
-      chipY += 54;
+    const int cw = 160;
+    drawPill(chipX, chipY, cw, 52, kColBg, kColCardBorder, 16);
+    drawTextCentered(w, chipX + cw / 2, chipY + 26, &fonts::FreeSansBold12pt7b, 0.95f, kColInk);
+    chipX += cw + 12;
+    if ((i + 1) % 3 == 0) {
+      chipX = 62;
+      chipY += 64;
     }
   }
-  drawTextCentered("... 共 " + String(uWords.size()) + " 個小五必學單字與例句",
-                   316, 468, &fonts::efontTW_24_b, 0.9f, kColMuted);
+  drawTextCentered("共 " + String(uWords.size()) + " 個單字與生活例句",
+                   314, 488, &fonts::efontTW_24_b, 1.05f, kColMuted);
 
-  drawButton3D(76, 514, 480, 124, kColSky, kColSkyDark, 22);
-  drawSpeakerIcon(138, 576, 3, 0xFFFFFF);
-  drawTextLeft("先複習單字卡（點字發音）", 180, 558, &fonts::efontTW_24_b, 1.12f, 0xFFFFFF);
-  drawTextLeft("標準語速  /  0.75x 慢速  /  翻卡自測", 180, 602, &fonts::efontTW_24_b, 0.85f, 0xE0F2FE);
-  addHit(76, 514, 480, 124, kActStartFlashcard);
+  drawButton3D(64, 528, 500, 134, kColSky, kColSkyDark, 24);
+  drawSpeakerIcon(126, 595, 3, 0xFFFFFF);
+  drawTextLeft("單字複習卡（點字發音）", 170, 574, &fonts::efontTW_24_b, 1.35f, 0xFFFFFF);
+  drawTextLeft("標準語速 / 0.75x慢速 / 例句", 170, 624, &fonts::efontTW_24_b, 1.0f, 0xE0F2FE);
+  addHit(64, 528, 500, 134, kActStartFlashcard);
 
-  // Right: Duolingo-style Quiz Modes
-  drawTextLeft("選擇可愛闖關模式（賺星星與 XP！）", 636, 138, &fonts::efontTW_24_b, 1.15f, kColPinkDark);
+  // Right: Duolingo-style Quiz Modes (larger text!)
+  drawTextLeft("選擇闖關測驗（賺星星 XP！）", 632, 136, &fonts::efontTW_24_b, 1.35f, kColPinkDark);
 
-  drawButton3D(636, 174, 604, 126, kColMint, kColMintDark, 22);
-  drawStarIcon(694, 237, 22, kColHoney);
-  drawTextLeft("綜合闖關測驗（推薦・10 題）", 740, 218, &fonts::efontTW_24_b, 1.22f, 0xFFFFFF);
-  drawTextLeft("聽音選字 + 中英配對 + 例句選詞 + 拼字填空", 740, 264, &fonts::efontTW_24_b, 0.88f, 0xECFDF5);
-  addHit(636, 174, 604, 126, kActStartQuiz, static_cast<int>(trainer::QuizMode::kMixed));
+  drawButton3D(632, 174, 616, 138, kColMint, kColMintDark, 24);
+  drawStarIcon(694, 243, 24, kColHoney);
+  drawTextLeft("綜合闖關測驗（推薦 10 題）", 744, 222, &fonts::efontTW_24_b, 1.42f, 0xFFFFFF);
+  drawTextLeft("聽音 + 配對 + 例句選詞 + 拼字", 744, 274, &fonts::efontTW_24_b, 1.05f, 0xECFDF5);
+  addHit(632, 174, 616, 138, kActStartQuiz, static_cast<int>(trainer::QuizMode::kMixed));
 
   struct ModeBtn {
     const char* title;
@@ -702,51 +842,51 @@ void renderUnitHub() {
     trainer::QuizMode mode;
   };
   const ModeBtn modes[4] = {
-      {"聽音選字", "聽真人發音選出單字", kColSky, kColSkyDark, trainer::QuizMode::kListening},
-      {"中英配對", "快速 4 選 1 詞彙測驗", kColLav, kColLavDark, trainer::QuizMode::kChoice},
-      {"例句選詞填空", "看句子挖空選正確字", kColPeach, kColPeachDark, trainer::QuizMode::kClozeChoice},
-      {"例句拼字填空", "點字母磚拼出正確字", kColPink, kColPinkDark, trainer::QuizMode::kClozeSpell},
+      {"聽音選字", "聽發音選單字", kColSky, kColSkyDark, trainer::QuizMode::kListening},
+      {"中英配對", "4 選 1 快答", kColLav, kColLavDark, trainer::QuizMode::kChoice},
+      {"例句選詞", "句子挖空選擇", kColPeach, kColPeachDark, trainer::QuizMode::kClozeChoice},
+      {"例句拼字", "字母磚拼單字", kColPink, kColPinkDark, trainer::QuizMode::kClozeSpell},
   };
 
   for (int i = 0; i < 4; ++i) {
     const int col = i % 2;
     const int row = i / 2;
-    const int bx = 636 + col * 310;
-    const int by = 326 + row * 176;
-    drawButton3D(bx, by, 294, 152, modes[i].col, modes[i].dark, 22);
-    drawTextCentered(modes[i].title, bx + 147, by + 56, &fonts::efontTW_24_b, 1.25f, 0xFFFFFF);
-    drawTextCentered(modes[i].desc, bx + 147, by + 108, &fonts::efontTW_24_b, 0.85f, 0xFFF5F8);
-    addHit(bx, by, 294, 152, kActStartQuiz, static_cast<int>(modes[i].mode));
+    const int bx = 632 + col * 316;
+    const int by = 338 + row * 180;
+    drawButton3D(bx, by, 300, 158, modes[i].col, modes[i].dark, 24);
+    drawTextCentered(modes[i].title, bx + 150, by + 58, &fonts::efontTW_24_b, 1.55f, 0xFFFFFF);
+    drawTextCentered(modes[i].desc, bx + 150, by + 116, &fonts::efontTW_24_b, 1.05f, 0xFFF5F8);
+    addHit(bx, by, 300, 158, kActStartQuiz, static_cast<int>(modes[i].mode));
   }
 }
 
-// ========================== SCREEN 3: FLASHCARD ==========================
+// ========================== SCREEN 3: FLASHCARD (BIG READABLE FONTS) ==========================
 void renderFlashcardHeader() {
   if (cardList.empty()) return;
   const trainer::WordEntry& w = store.word(cardList[cardPos]);
   const trainer::UnitInfo& u = store.unit(w.unitIndex);
 
   canvas.fillRect(0, 0, kScreenW, kTopBarH, rgb(kColCard));
-  canvas.fillRect(0, kTopBarH - 3, kScreenW, 3, rgb(kColCardBorder));
+  canvas.fillRect(0, kTopBarH - 4, kScreenW, 4, rgb(kColCardBorder));
 
-  drawButton3D(24, 16, 136, 52, kColPinkBg, kColPink, 16);
-  drawTextCentered("< 返回", 92, 42, &fonts::efontTW_24_b, 1.0f, kColPinkDark);
-  addHit(24, 16, 136, 52, isMistakeSession ? kActBackHome : kActBackUnit);
+  drawButton3D(24, 16, 146, 56, kColPinkBg, kColPink, 18);
+  drawTextCentered("< 返回", 97, 44, &fonts::efontTW_24_b, 1.25f, kColPinkDark);
+  addHit(24, 16, 146, 56, isMistakeSession ? kActBackHome : kActBackUnit);
 
-  drawTextLeft(u.titleZh + " 單字卡", 180, 44, &fonts::efontTW_24_b, 1.15f, kColInk);
+  drawTextLeft(u.titleZh, 188, 46, &fonts::efontTW_24_b, 1.35f, kColInk);
 
-  drawPill(458, 18, 128, 52, kColBg, kColCardBorder, 16);
+  drawPill(436, 16, 146, 58, kColBg, kColCardBorder, 18);
   drawTextCentered(String(cardPos + 1) + " / " + String(cardList.size()),
-                   522, 44, &fonts::FreeSansBold12pt7b, 1.0f, kColPinkDark);
+                   509, 45, &fonts::FreeSansBold12pt7b, 1.15f, kColPinkDark);
 
-  drawPill(598, 18, 250, 52, hideChinese ? kColHoneyBg : kColBg,
-           hideChinese ? kColHoney : kColCardBorder, 16);
+  drawPill(596, 16, 282, 58, hideChinese ? kColHoneyBg : kColBg,
+           hideChinese ? kColHoney : kColCardBorder, 18);
   drawTextCentered(hideChinese ? "隱藏中文(開)" : "顯示中文",
-                   723, 44, &fonts::efontTW_24_b, 0.88f, hideChinese ? 0x92400E : kColMuted);
-  addHit(598, 18, 250, 52, kActToggleHideZh);
+                   737, 45, &fonts::efontTW_24_b, 1.15f, hideChinese ? 0x92400E : kColMuted);
+  addHit(596, 16, 282, 58, kActToggleHideZh);
 
-  drawBatteryPill(860, 18, 172, 52);
-  drawVolumePill(1044, 18, 214, 52);
+  drawBatteryPill(894, 16, 178, 58);
+  drawVolumePill(1086, 16, 170, 58);
 }
 
 void renderFlashcard() {
@@ -759,119 +899,114 @@ void renderFlashcard() {
   const trainer::WordProgress& p = store.progress(wordIdx);
   const trainer::UnitInfo& u = store.unit(w.unitIndex);
 
-  const int cx = 64;
+  const int cx = 48;
   const int cy = 110;
-  const int cw = kScreenW - 128;
-  const int ch = 480;
-  drawSoftCard(cx, cy, cw, ch, kColCard, kColCardBorder, 28, 3);
+  const int cw = kScreenW - 96;
+  const int ch = 484;
+  drawSoftCard(cx, cy, cw, ch, kColCard, kColCardBorder, 30, 3);
 
   const bool isMastered = (p.mastery >= 3);
-  drawPill(cx + 28, cy + 24, 174, 46,
+  drawPill(cx + 28, cy + 22, 192, 54,
            isMastered ? kColMintBg : kColPinkBg,
-           isMastered ? kColMint : kColPink, 14);
-  if (isMastered) drawStarIcon(cx + 52, cy + 47, 10, kColMintDark);
+           isMastered ? kColMint : kColPink, 18);
+  if (isMastered) drawStarIcon(cx + 56, cy + 49, 12, kColMintDark);
   drawTextCentered(isMastered ? "已熟記！" : "學習中",
-                   cx + (isMastered ? 124 : 115), cy + 47, &fonts::efontTW_24_b, 0.92f,
+                   cx + (isMastered ? 136 : 124), cy + 49, &fonts::efontTW_24_b, 1.15f,
                    isMastered ? kColMintDark : kColPinkDark);
 
-  drawButton3D(cx + cw - 418, cy + 20, 190, 56, kColSky, kColSkyDark, 18);
-  drawSpeakerIcon(cx + cw - 386, cy + 48, 2, 0xFFFFFF);
-  drawTextLeft("標準發音", cx + cw - 358, cy + 48, &fonts::efontTW_24_b, 0.95f, 0xFFFFFF);
-  addHit(cx + cw - 418, cy + 20, 190, 56, kActPlayWord);
+  drawButton3D(cx + cw - 462, cy + 18, 214, 62, kColSky, kColSkyDark, 20);
+  drawSpeakerIcon(cx + cw - 426, cy + 49, 2, 0xFFFFFF);
+  drawTextLeft("標準發音", cx + cw - 394, cy + 49, &fonts::efontTW_24_b, 1.18f, 0xFFFFFF);
+  addHit(cx + cw - 462, cy + 18, 214, 62, kActPlayWord);
 
-  drawButton3D(cx + cw - 212, cy + 20, 184, 56, kColLav, kColLavDark, 18);
-  drawTextCentered("0.75x 慢速", cx + cw - 120, cy + 48, &fonts::efontTW_24_b, 0.95f, 0xFFFFFF);
-  addHit(cx + cw - 212, cy + 20, 184, 56, kActPlaySlow);
+  drawButton3D(cx + cw - 232, cy + 18, 204, 62, kColLav, kColLavDark, 20);
+  drawTextCentered("0.75x 慢速", cx + cw - 130, cy + 49, &fonts::efontTW_24_b, 1.15f, 0xFFFFFF);
+  addHit(cx + cw - 232, cy + 18, 204, 62, kActPlaySlow);
 
-  // Big English Word
-  const float wordScale = (w.word.length() > 11) ? 1.55f : 2.0f;
+  // HUGE Crystal-Clear English Word
+  const float wordScale = (w.word.length() > 10) ? 1.85f : 2.35f;
   drawTextCentered(w.word, kScreenW / 2, cy + 150, &fonts::FreeSansBold24pt7b, wordScale, kColInk);
-  addHit(cx + 120, cy + 88, cw - 240, 118, kActPlayWord);
+  addHit(cx + 100, cy + 86, cw - 200, 120, kActPlayWord);
 
-  // POS + Traditional Chinese
+  // Big Chinese Meaning Pill
   if (!hideChinese || revealedChinese) {
-    drawPill(kScreenW / 2 - 230, cy + 216, 460, 62, kColBg, u.colorRgb, 18);
-    drawTextCentered("(" + w.pos + ")  " + w.zh, kScreenW / 2, cy + 247,
-                     &fonts::efontTW_24_b, 1.35f, kColInk);
+    drawPill(kScreenW / 2 - 280, cy + 216, 560, 72, kColBg, u.colorRgb, 20);
+    drawTextCentered("(" + w.pos + ")  " + w.zh, kScreenW / 2, cy + 252,
+                     &fonts::efontTW_24_b, 1.72f, kColInk);
   } else {
-    drawPill(kScreenW / 2 - 230, cy + 216, 460, 62, kColHoneyBg, kColHoney, 18);
-    drawTextCentered("點這裡偷看中文意思～", kScreenW / 2, cy + 247,
-                     &fonts::efontTW_24_b, 1.05f, 0x92400E);
-    addHit(kScreenW / 2 - 230, cy + 216, 460, 62, kActToggleHideZh, 1);
+    drawPill(kScreenW / 2 - 280, cy + 216, 560, 72, kColHoneyBg, kColHoney, 20);
+    drawTextCentered("點這裡偷看中文意思～", kScreenW / 2, cy + 252,
+                     &fonts::efontTW_24_b, 1.35f, 0x92400E);
+    addHit(kScreenW / 2 - 280, cy + 216, 560, 72, kActToggleHideZh, 1);
   }
 
-  // Example Sentence Box
-  const int sx = cx + 36;
+  // Big Example Sentence Box
+  const int sx = cx + 32;
   const int sy = cy + 306;
-  const int sw = cw - 72;
-  const int sh = 144;
-  drawPill(sx, sy, sw, sh, kColSkyBg, kColSky, 20);
-  drawSpeakerIcon(sx + 44, sy + 48, 2, kColSkyDark);
-  drawTextLeft("點例句聽整句真人朗讀：", sx + 74, sy + 30, &fonts::efontTW_24_b, 0.85f, kColSkyDark);
-  drawWrappedEnglish(w.sentence, sx + sw / 2 + 12, sy + 76, sw - 90, 34,
-                     &fonts::FreeSansBold12pt7b, 1.08f, kColInk);
+  const int sw = cw - 64;
+  const int sh = 152;
+  drawPill(sx, sy, sw, sh, kColSkyBg, kColSky, 22);
+  drawSpeakerIcon(sx + 44, sy + 52, 3, kColSkyDark);
+  drawWrappedEnglish(w.sentence, sx + sw / 2 + 24, sy + 58, sw - 120, 40,
+                     &fonts::FreeSansBold18pt7b, 1.05f, kColInk);
   if (!hideChinese || revealedChinese) {
-    drawTextCentered(w.sentenceZh, sx + sw / 2, sy + 120, &fonts::efontTW_24_b, 0.92f, kColMuted);
+    drawTextCentered(w.sentenceZh, sx + sw / 2, sy + 122, &fonts::efontTW_24_b, 1.2f, kColMuted);
   }
   addHit(sx, sy, sw, sh, kActPlaySentence);
 
-  // Bottom Navigation Bar
+  // Bottom Navigation Bar (large text!)
   const int by = 612;
-  drawButton3D(64, by, 260, 82, kColCard, kColShadow, 20);
-  drawTextCentered("< 上一個", 194, by + 41, &fonts::efontTW_24_b, 1.15f, kColInk);
-  addHit(64, by, 260, 82, kActPrevCard);
+  drawButton3D(48, by, 280, 84, kColCard, kColShadow, 22);
+  drawTextCentered("< 上一個", 188, by + 42, &fonts::efontTW_24_b, 1.4f, kColInk);
+  addHit(48, by, 280, 84, kActPrevCard);
 
-  drawButton3D(364, by, 552, 82,
+  drawButton3D(356, by, 568, 84,
                isMastered ? kColPeach : kColMint,
-               isMastered ? kColPeachDark : kColMintDark, 20);
-  drawTextCentered(isMastered ? "標記為還不熟（再多練）" : "我背起來了！（標記已熟記）",
-                   640, by + 41, &fonts::efontTW_24_b, 1.15f, 0xFFFFFF);
-  addHit(364, by, 552, 82, kActToggleMastered);
+               isMastered ? kColPeachDark : kColMintDark, 22);
+  drawTextCentered(isMastered ? "標記還不熟（再練）" : "我背起來了！（已熟記）",
+                   640, by + 42, &fonts::efontTW_24_b, 1.38f, 0xFFFFFF);
+  addHit(356, by, 568, 84, kActToggleMastered);
 
-  drawButton3D(956, by, 260, 82, kColPink, kColPinkDark, 20);
-  drawTextCentered("下一個 >", 1086, by + 41, &fonts::efontTW_24_b, 1.15f, 0xFFFFFF);
-  addHit(956, by, 260, 82, kActNextCard);
+  drawButton3D(952, by, 280, 84, kColPink, kColPinkDark, 22);
+  drawTextCentered("下一個 >", 1092, by + 42, &fonts::efontTW_24_b, 1.4f, 0xFFFFFF);
+  addHit(952, by, 280, 84, kActNextCard);
 }
 
-// ========================== SCREEN 4: QUIZ ==========================
+// ========================== SCREEN 4: QUIZ (ENLARGED FONTS) ==========================
 void renderQuizHeader() {
   if (!quiz.isActive()) return;
   const trainer::QuizQuestion& q = quiz.current();
 
   canvas.fillRect(0, 0, kScreenW, kTopBarH, rgb(kColCard));
-  canvas.fillRect(0, kTopBarH - 3, kScreenW, 3, rgb(kColCardBorder));
+  canvas.fillRect(0, kTopBarH - 4, kScreenW, 4, rgb(kColCardBorder));
 
-  drawButton3D(24, 16, 98, 52, kColPinkBg, kColPink, 16);
-  drawTextCentered("離開", 73, 42, &fonts::efontTW_24_b, 0.95f, kColPinkDark);
-  addHit(24, 16, 98, 52, isMistakeSession ? kActBackHome : kActBackUnit);
+  drawButton3D(24, 16, 118, 56, kColPinkBg, kColPink, 18);
+  drawTextCentered("離開", 83, 44, &fonts::efontTW_24_b, 1.2f, kColPinkDark);
+  addHit(24, 16, 118, 56, isMistakeSession ? kActBackHome : kActBackUnit);
 
-  // Cute pink/mint progress bar
-  const int barX = 142;
-  const int barW = 460;
-  canvas.fillRoundRect(barX, 30, barW, 26, 13, rgb(0xF8E7F0));
-  const int progW = std::max(26, static_cast<int>((barW * quiz.currentNumber()) /
+  const int barX = 160;
+  const int barW = 390;
+  canvas.fillRoundRect(barX, 29, barW, 30, 15, rgb(0xF8E4EE));
+  const int progW = std::max(30, static_cast<int>((barW * quiz.currentNumber()) /
                                                   std::max<size_t>(1, quiz.totalQuestions())));
-  canvas.fillRoundRect(barX, 30, progW, 26, 13, rgb(kColPink));
+  canvas.fillRoundRect(barX, 29, progW, 30, 15, rgb(kColPink));
   drawTextCentered(String(quiz.currentNumber()) + " / " + String(quiz.totalQuestions()),
-                   barX + barW / 2, 43, &fonts::FreeSansBold9pt7b, 1.0f, 0xFFFFFF);
+                   barX + barW / 2, 44, &fonts::FreeSansBold12pt7b, 0.95f, 0xFFFFFF);
 
-  // Combo or Retry badge
   if (quiz.combo() >= 2) {
-    drawPill(616, 20, 140, 48, kColHoneyBg, kColHoney, 14);
-    drawTextCentered("連對 x" + String(quiz.combo()), 686, 44, &fonts::efontTW_24_b, 0.88f, 0xB45309);
+    drawPill(566, 18, 154, 52, kColHoneyBg, kColHoney, 16);
+    drawTextCentered("連對 x" + String(quiz.combo()), 643, 44, &fonts::efontTW_24_b, 1.1f, 0xB45309);
   } else if (q.isRetry) {
-    drawPill(616, 20, 140, 48, kColCoralBg, kColCoral, 14);
-    drawTextCentered("錯題重練", 686, 44, &fonts::efontTW_24_b, 0.88f, kColCoralDark);
+    drawPill(566, 18, 154, 52, kColCoralBg, kColCoral, 16);
+    drawTextCentered("錯題重練", 643, 44, &fonts::efontTW_24_b, 1.05f, kColCoralDark);
   }
 
-  // 5 Hearts
   for (uint8_t h = 0; h < quiz.maxHearts(); ++h) {
-    drawHeartIcon(786 + h * 40, 44, 13, h < quiz.hearts() ? kColCoral : 0xF3E8EE);
+    drawHeartIcon(752 + h * 42, 44, 15, h < quiz.hearts() ? kColCoral : 0xF3E4EC);
   }
 
-  // Battery + Volume
-  drawBatteryPill(990, 18, 152, 52);
-  drawVolumePill(1150, 18, 114, 52);
+  drawBatteryPill(962, 16, 154, 58);
+  drawVolumePill(1126, 16, 134, 58);
 }
 
 void renderQuiz() {
@@ -897,61 +1032,61 @@ void renderQuiz() {
       promptTitle = "例句填空：選出最適合填入空格的單字！";
       break;
     case trainer::QuestionKind::kClozeSpell:
-      promptTitle = "例句拼字填空：點選下方字母拼出單字！";
+      promptTitle = "例句拼字：點選下方字母拼出單字！";
       break;
   }
-  drawTextLeft(promptTitle, 56, 116, &fonts::efontTW_24_b, 1.1f, kColPinkDark);
+  drawTextLeft(promptTitle, 48, 120, &fonts::efontTW_24_b, 1.3f, kColPinkDark);
 
   // Prompt Card
   if (q.kind == trainer::QuestionKind::kListenPickWord) {
-    drawSoftCard(56, 144, kScreenW - 112, 166, kColCard, kColCardBorder, 24, 3);
-    drawButton3D(310, 174, 340, 102, kColSky, kColSkyDark, 22);
-    drawSpeakerIcon(370, 225, 3, 0xFFFFFF);
-    drawTextLeft("點我再聽一次", 418, 225, &fonts::efontTW_24_b, 1.2f, 0xFFFFFF);
-    addHit(310, 174, 340, 102, kActPlayWord);
+    drawSoftCard(48, 148, kScreenW - 96, 166, kColCard, kColCardBorder, 26, 3);
+    drawButton3D(250, 178, 380, 106, kColSky, kColSkyDark, 24);
+    drawSpeakerIcon(316, 231, 3, 0xFFFFFF);
+    drawTextLeft("點我再聽一次", 366, 231, &fonts::efontTW_24_b, 1.45f, 0xFFFFFF);
+    addHit(250, 178, 380, 106, kActPlayWord);
 
-    drawButton3D(680, 174, 290, 102, kColLav, kColLavDark, 22);
-    drawTextCentered("0.75x 慢速播放", 825, 225, &fonts::efontTW_24_b, 1.15f, 0xFFFFFF);
-    addHit(680, 174, 290, 102, kActPlaySlow);
+    drawButton3D(666, 178, 350, 106, kColLav, kColLavDark, 24);
+    drawTextCentered("0.75x 慢速播放", 841, 231, &fonts::efontTW_24_b, 1.38f, 0xFFFFFF);
+    addHit(666, 178, 350, 106, kActPlaySlow);
   } else if (q.kind == trainer::QuestionKind::kEnToZh) {
-    drawSoftCard(56, 144, kScreenW - 112, 166, kColCard, kColCardBorder, 24, 3);
-    drawTextCentered(w.word, kScreenW / 2 - 40, 214, &fonts::FreeSansBold24pt7b, 1.65f, kColInk);
-    drawTextCentered("(" + w.pos + ")", kScreenW / 2 - 40, 276, &fonts::efontTW_24_b, 0.95f, kColMuted);
-    drawButton3D(kScreenW - 260, 186, 164, 78, kColSky, kColSkyDark, 18);
-    drawSpeakerIcon(kScreenW - 224, 225, 2, 0xFFFFFF);
-    drawTextLeft("發音", kScreenW - 196, 225, &fonts::efontTW_24_b, 1.0f, 0xFFFFFF);
-    addHit(kScreenW - 260, 186, 164, 78, kActPlayWord);
+    drawSoftCard(48, 148, kScreenW - 96, 166, kColCard, kColCardBorder, 26, 3);
+    drawTextCentered(w.word, kScreenW / 2 - 48, 218, &fonts::FreeSansBold24pt7b, 1.95f, kColInk);
+    drawTextCentered("(" + w.pos + ")", kScreenW / 2 - 48, 282, &fonts::efontTW_24_b, 1.15f, kColMuted);
+    drawButton3D(kScreenW - 270, 188, 190, 84, kColSky, kColSkyDark, 20);
+    drawSpeakerIcon(kScreenW - 230, 230, 2, 0xFFFFFF);
+    drawTextLeft("發音", kScreenW - 196, 230, &fonts::efontTW_24_b, 1.25f, 0xFFFFFF);
+    addHit(kScreenW - 270, 188, 190, 84, kActPlayWord);
   } else if (q.kind == trainer::QuestionKind::kZhToEn) {
-    drawSoftCard(56, 144, kScreenW - 112, 166, kColCard, kColCardBorder, 24, 3);
-    drawTextCentered(w.zh, kScreenW / 2, 216, &fonts::efontTW_24_b, 2.0f, kColInk);
-    drawTextCentered("詞性：" + w.pos, kScreenW / 2, 276, &fonts::efontTW_24_b, 0.95f, kColMuted);
+    drawSoftCard(48, 148, kScreenW - 96, 166, kColCard, kColCardBorder, 26, 3);
+    drawTextCentered(w.zh, kScreenW / 2, 218, &fonts::efontTW_24_b, 2.3f, kColInk);
+    drawTextCentered("詞性：" + w.pos, kScreenW / 2, 282, &fonts::efontTW_24_b, 1.15f, kColMuted);
   } else if (q.kind == trainer::QuestionKind::kClozeChoice) {
-    drawSoftCard(56, 144, kScreenW - 112, 166, kColCard, kColCardBorder, 24, 3);
+    drawSoftCard(48, 148, kScreenW - 96, 166, kColCard, kColCardBorder, 26, 3);
     const String shownSent = quiz.hasAnsweredCurrent() ? w.sentence : w.cloze;
-    drawWrappedEnglish(shownSent, kScreenW / 2, 206, kScreenW - 220, 42,
-                       &fonts::FreeSansBold18pt7b, 1.0f, kColInk);
-    drawTextCentered("提示：" + w.sentenceZh, kScreenW / 2, 278, &fonts::efontTW_24_b, 0.98f, kColMuted);
+    drawWrappedEnglish(shownSent, kScreenW / 2, 206, kScreenW - 180, 44,
+                       &fonts::FreeSansBold18pt7b, 1.12f, kColInk);
+    drawTextCentered("提示：" + w.sentenceZh, kScreenW / 2, 280, &fonts::efontTW_24_b, 1.2f, kColMuted);
   } else if (q.kind == trainer::QuestionKind::kClozeSpell) {
-    drawSoftCard(56, 140, kScreenW - 112, 144, kColCard, kColCardBorder, 24, 3);
+    drawSoftCard(48, 144, kScreenW - 96, 144, kColCard, kColCardBorder, 26, 3);
     const String shownSent = quiz.hasAnsweredCurrent() ? w.sentence : w.cloze;
-    drawWrappedEnglish(shownSent, kScreenW / 2 - 48, 192, kScreenW - 310, 38,
-                       &fonts::FreeSansBold12pt7b, 1.15f, kColInk);
+    drawWrappedEnglish(shownSent, kScreenW / 2 - 58, 194, kScreenW - 320, 40,
+                       &fonts::FreeSansBold18pt7b, 0.98f, kColInk);
     drawTextCentered("提示：" + w.sentenceZh + "（" + w.zh + "）",
-                     kScreenW / 2 - 48, 252, &fonts::efontTW_24_b, 0.92f, kColMuted);
-    drawButton3D(kScreenW - 236, 174, 144, 72, kColSky, kColSkyDark, 16);
-    drawSpeakerIcon(kScreenW - 202, 210, 2, 0xFFFFFF);
-    drawTextLeft("提示音", kScreenW - 176, 210, &fonts::efontTW_24_b, 0.85f, 0xFFFFFF);
-    addHit(kScreenW - 236, 174, 144, 72, kActPlayWord);
+                     kScreenW / 2 - 58, 256, &fonts::efontTW_24_b, 1.15f, kColMuted);
+    drawButton3D(kScreenW - 246, 174, 170, 80, kColSky, kColSkyDark, 18);
+    drawSpeakerIcon(kScreenW - 210, 214, 2, 0xFFFFFF);
+    drawTextLeft("聽音", kScreenW - 180, 214, &fonts::efontTW_24_b, 1.18f, 0xFFFFFF);
+    addHit(kScreenW - 246, 174, 170, 80, kActPlayWord);
   }
 
   // Answer Area
   if (q.kind != trainer::QuestionKind::kClozeSpell) {
-    const int optW = 564;
-    const int optH = 104;
-    const int gapX = 40;
-    const int gapY = 24;
-    const int startX = 56;
-    const int startY = 336;
+    const int optW = 574;
+    const int optH = 108;
+    const int gapX = 36;
+    const int gapY = 22;
+    const int startX = 48;
+    const int startY = 338;
 
     for (int i = 0; i < 4; ++i) {
       const int col = i % 2;
@@ -975,13 +1110,13 @@ void renderQuiz() {
         }
       }
 
-      drawButton3D(bx, by, optW, optH, face, shadow, 22);
+      drawButton3D(bx, by, optW, optH, face, shadow, 24);
       if (q.kind == trainer::QuestionKind::kEnToZh) {
         drawTextCentered(q.options[i], bx + optW / 2, by + optH / 2,
-                         &fonts::efontTW_24_b, 1.35f, ink);
+                         &fonts::efontTW_24_b, 1.65f, ink);
       } else {
         drawTextCentered(q.options[i], bx + optW / 2, by + optH / 2,
-                         &fonts::FreeSansBold18pt7b, 1.1f, ink);
+                         &fonts::FreeSansBold18pt7b, 1.32f, ink);
       }
 
       if (!quiz.hasAnsweredCurrent()) {
@@ -990,11 +1125,11 @@ void renderQuiz() {
     }
   } else {
     const String typed = quiz.currentTypedWord(store);
-    drawPill(190, 298, 900, 74, kColCard, kColPink, 18);
-    drawTextCentered(typed, kScreenW / 2, 335, &fonts::FreeSansBold24pt7b, 1.15f, kColInk);
+    drawPill(170, 300, 940, 76, kColCard, kColPink, 20);
+    drawTextCentered(typed, kScreenW / 2, 338, &fonts::FreeSansBold24pt7b, 1.3f, kColInk);
 
     const size_t nTiles = q.tileChars.size();
-    const int tileW = 104;
+    const int tileW = 108;
     const int tileH = 74;
     const int tGap = 14;
     for (size_t i = 0; i < nTiles; ++i) {
@@ -1005,15 +1140,15 @@ void renderQuiz() {
       const int rowW = rowCount * tileW + (rowCount - 1) * tGap;
       const int startX = (kScreenW - rowW) / 2;
       const int tx = startX + col * (tileW + tGap);
-      const int ty = 392 + row * (tileH + 14);
+      const int ty = 394 + row * (tileH + 14);
 
       if (q.tileUsed[i]) {
-        drawPill(tx, ty, tileW, tileH, 0xF3E8EE, kColCardBorder, 16);
+        drawPill(tx, ty, tileW, tileH, 0xF3E4EC, kColCardBorder, 16);
       } else {
-        drawButton3D(tx, ty, tileW, tileH, kColCard, kColShadow, 16);
+        drawButton3D(tx, ty, tileW, tileH, kColCard, kColShadow, 18);
         String ch(q.tileChars[i]);
         drawTextCentered(ch, tx + tileW / 2, ty + tileH / 2,
-                         &fonts::FreeSansBold18pt7b, 1.1f, kColInk);
+                         &fonts::FreeSansBold18pt7b, 1.25f, kColInk);
         if (!quiz.hasAnsweredCurrent()) {
           addHit(tx, ty, tileW, tileH, kActQuizTile, static_cast<int>(i));
         }
@@ -1022,20 +1157,20 @@ void renderQuiz() {
 
     if (!quiz.hasAnsweredCurrent()) {
       const int ay = 582;
-      drawButton3D(190, ay, 210, 74, kColCard, kColShadow, 18);
-      drawTextCentered("退格 <-", 295, ay + 37, &fonts::efontTW_24_b, 1.05f, kColInk);
-      addHit(190, ay, 210, 74, kActQuizBackspace);
+      drawButton3D(170, ay, 224, 78, kColCard, kColShadow, 20);
+      drawTextCentered("退格 <-", 282, ay + 39, &fonts::efontTW_24_b, 1.3f, kColInk);
+      addHit(170, ay, 224, 78, kActQuizBackspace);
 
-      drawButton3D(424, ay, 210, 74, kColCard, kColShadow, 18);
-      drawTextCentered("全部清除", 529, ay + 37, &fonts::efontTW_24_b, 1.05f, kColMuted);
-      addHit(424, ay, 210, 74, kActQuizClear);
+      drawButton3D(414, ay, 224, 78, kColCard, kColShadow, 20);
+      drawTextCentered("全部清除", 526, ay + 39, &fonts::efontTW_24_b, 1.3f, kColMuted);
+      addHit(414, ay, 224, 78, kActQuizClear);
 
       const bool ready = quiz.canSubmitSpelling();
-      drawButton3D(666, ay, 424, 74, ready ? kColMint : 0xE2D5DC,
-                   ready ? kColMintDark : 0xC4B5BE, 18);
-      drawTextCentered("確認答案", 878, ay + 37, &fonts::efontTW_24_b, 1.2f, 0xFFFFFF);
+      drawButton3D(662, ay, 448, 78, ready ? kColMint : 0xE2D5DC,
+                   ready ? kColMintDark : 0xC4B5BE, 20);
+      drawTextCentered("確認答案", 886, ay + 39, &fonts::efontTW_24_b, 1.45f, 0xFFFFFF);
       if (ready) {
-        addHit(666, ay, 424, 74, kActQuizCheckSpell);
+        addHit(662, ay, 448, 78, kActQuizCheckSpell);
       }
     }
   }
@@ -1043,36 +1178,36 @@ void renderQuiz() {
   // Bottom Feedback Banner
   if (quiz.hasAnsweredCurrent()) {
     const bool ok = quiz.lastAnswerCorrect();
-    const int fy = 576;
+    const int fy = 572;
     canvas.fillRect(0, fy, kScreenW, kScreenH - fy, rgb(ok ? kColMintBg : kColCoralBg));
-    canvas.fillRect(0, fy, kScreenW, 4, rgb(ok ? kColMint : kColCoral));
+    canvas.fillRect(0, fy, kScreenW, 5, rgb(ok ? kColMint : kColCoral));
 
-    drawKawaiiBunny(62, fy + 82, 24, ok);
+    drawKawaiiBunny(66, fy + 86, 28, ok, ok);
 
     if (ok) {
-      drawTextLeft("太棒了！答對了！ (+10 XP)", 110, fy + 44,
-                   &fonts::efontTW_24_b, 1.32f, kColMintDark);
-      drawTextLeft(w.word + "  =  " + w.zh, 110, fy + 96,
-                   &fonts::efontTW_24_b, 1.05f, kColInk);
+      drawTextLeft("太棒了！答對囉！ (+10 XP)", 120, fy + 46,
+                   &fonts::efontTW_24_b, 1.48f, kColMintDark);
+      drawTextLeft(w.word + "  =  " + w.zh, 120, fy + 104,
+                   &fonts::efontTW_24_b, 1.25f, kColInk);
     } else {
-      drawTextLeft("加油喔！正確答案：" + w.word + " (" + w.zh + ")", 110, fy + 44,
-                   &fonts::efontTW_24_b, 1.2f, kColCoralDark);
-      drawTextLeft("這題已加入錯題重練，稍後會再出現一次！", 110, fy + 96,
-                   &fonts::efontTW_24_b, 0.92f, kColInk);
+      drawTextLeft("答案：" + w.word + " (" + w.zh + ")", 120, fy + 46,
+                   &fonts::efontTW_24_b, 1.42f, kColCoralDark);
+      drawTextLeft("已加入錯題重練，稍後再挑戰一次！", 120, fy + 104,
+                   &fonts::efontTW_24_b, 1.12f, kColInk);
     }
 
     const bool isCloze = (q.kind == trainer::QuestionKind::kClozeChoice ||
                           q.kind == trainer::QuestionKind::kClozeSpell);
-    drawButton3D(724, fy + 34, 210, 76, kColSky, kColSkyDark, 18);
-    drawSpeakerIcon(760, fy + 72, 2, 0xFFFFFF);
-    drawTextLeft(isCloze ? "聽完整例句" : "聽單字發音", 788, fy + 72,
-                 &fonts::efontTW_24_b, 0.95f, 0xFFFFFF);
-    addHit(724, fy + 34, 210, 76, isCloze ? kActPlaySentence : kActPlayWord);
+    drawButton3D(720, fy + 34, 232, 80, kColSky, kColSkyDark, 20);
+    drawSpeakerIcon(756, fy + 74, 2, 0xFFFFFF);
+    drawTextLeft(isCloze ? "聽例句" : "聽發音", 788, fy + 74,
+                 &fonts::efontTW_24_b, 1.25f, 0xFFFFFF);
+    addHit(720, fy + 34, 232, 80, isCloze ? kActPlaySentence : kActPlayWord);
 
-    drawButton3D(956, fy + 34, 280, 76, ok ? kColMint : kColCoral,
-                 ok ? kColMintDark : kColCoralDark, 18);
-    drawTextCentered("繼續下一題 >", 1096, fy + 72, &fonts::efontTW_24_b, 1.15f, 0xFFFFFF);
-    addHit(956, fy + 34, 280, 76, kActQuizNext);
+    drawButton3D(972, fy + 34, 276, 80, ok ? kColMint : kColCoral,
+                 ok ? kColMintDark : kColCoralDark, 20);
+    drawTextCentered("下一題 >", 1110, fy + 74, &fonts::efontTW_24_b, 1.4f, 0xFFFFFF);
+    addHit(972, fy + 34, 276, 80, kActQuizNext);
   }
 }
 
@@ -1085,16 +1220,16 @@ void renderResult() {
                       : 0;
   const int stars = !passed ? 0 : (acc >= 90 ? 3 : (acc >= 70 ? 2 : 1));
 
-  drawSoftCard(180, 68, 920, 584, kColCard, kColCardBorder, 30, 4);
-  canvas.fillRoundRect(184, 72, 912, 140, 26, rgb(passed ? kColPink : kColPeach));
-  canvas.fillRect(184, 170, 912, 42, rgb(passed ? kColPink : kColPeach));
+  drawSoftCard(140, 56, 1000, 608, kColCard, kColCardBorder, 32, 4);
+  canvas.fillRoundRect(144, 60, 992, 152, 28, rgb(passed ? kColPink : kColPeach));
+  canvas.fillRect(144, 168, 992, 44, rgb(passed ? kColPink : kColPeach));
 
-  drawKawaiiBunny(278, 152, 32, passed);
+  drawKawaiiBunny(256, 150, 40, passed, passed);
   drawTextLeft(passed ? "太厲害了！闖關成功！" : "愛心用完囉！下次一定行！",
-               336, 142, &fonts::efontTW_24_b, 1.65f, 0xFFFFFF);
+               334, 138, &fonts::efontTW_24_b, 1.8f, 0xFFFFFF);
 
   for (int i = 0; i < 3; ++i) {
-    drawStarIcon(kScreenW / 2 - 96 + i * 96, 276, 32, i < stars ? kColHoney : 0xF3E8EE);
+    drawStarIcon(kScreenW / 2 - 108 + i * 108, 282, 36, i < stars ? kColHoney : 0xF3E4EC);
   }
 
   struct StatBox {
@@ -1104,130 +1239,167 @@ void renderResult() {
   };
   const StatBox stats[3] = {
       {"答對率", String(acc) + "%", kColSkyDark},
-      {"獲得經驗值", "+" + String(quiz.sessionXp()) + " XP", kColMintDark},
+      {"獲得 XP", "+" + String(quiz.sessionXp()), kColMintDark},
       {"最高連對", String(quiz.maxCombo()) + " 題", kColLavDark},
   };
 
   for (int i = 0; i < 3; ++i) {
-    const int sx = 240 + i * 276;
-    drawPill(sx, 338, 248, 132, kColBg, stats[i].col, 20);
-    drawTextCentered(stats[i].label, sx + 124, 376, &fonts::efontTW_24_b, 0.95f, kColMuted);
-    drawTextCentered(stats[i].value, sx + 124, 430, &fonts::efontTW_24_b, 1.45f, stats[i].col);
+    const int sx = 204 + i * 298;
+    drawPill(sx, 344, 272, 144, kColBg, stats[i].col, 22);
+    drawTextCentered(stats[i].label, sx + 136, 386, &fonts::efontTW_24_b, 1.2f, kColMuted);
+    drawTextCentered(stats[i].value, sx + 136, 446, &fonts::efontTW_24_b, 1.75f, stats[i].col);
   }
 
-  drawButton3D(260, 518, 350, 92, kColSky, kColSkyDark, 22);
-  drawTextCentered("再挑戰一次", 435, 564, &fonts::efontTW_24_b, 1.25f, 0xFFFFFF);
-  addHit(260, 518, 350, 92, kActRetryQuiz);
+  drawButton3D(220, 528, 380, 96, kColSky, kColSkyDark, 24);
+  drawTextCentered("再挑戰一次", 410, 576, &fonts::efontTW_24_b, 1.48f, 0xFFFFFF);
+  addHit(220, 528, 380, 96, kActRetryQuiz);
 
-  drawButton3D(670, 518, 350, 92, kColPink, kColPinkDark, 22);
-  drawTextCentered("回到單元地圖", 845, 564, &fonts::efontTW_24_b, 1.25f, 0xFFFFFF);
-  addHit(670, 518, 350, 92, kActBackHome);
+  drawButton3D(680, 528, 380, 96, kColPink, kColPinkDark, 24);
+  drawTextCentered("回到單元主頁", 870, 576, &fonts::efontTW_24_b, 1.48f, 0xFFFFFF);
+  addHit(680, 528, 380, 96, kActBackHome);
 }
 
-// ========================== OVERLAY MODALS (10-STEP VOLUME & SETTINGS) ==========================
+// ========================== OVERLAY MODALS (VOLUME / SETTINGS / BOOKSHELF) ==========================
 void drawTenStepRow(int x, int y, int currentVal, bool allowZero,
                     uint32_t activeCol, uint32_t activeDark,
                     ActionId setAct, ActionId stepAct) {
-  // [-] button
-  drawButton3D(x, y, 76, 72, kColCard, kColShadow, 16);
-  drawTextCentered("-", x + 38, y + 36, &fonts::FreeSansBold24pt7b, 1.0f, kColInk);
-  addHit(x, y, 76, 72, stepAct, -1);
+  drawButton3D(x, y, 76, 76, kColCard, kColShadow, 18);
+  drawTextCentered("-", x + 38, y + 38, &fonts::FreeSansBold24pt7b, 1.1f, kColInk);
+  addHit(x, y, 76, 76, stepAct, -1);
 
-  // 10 clickable step bars (1..10)
   const int barsX = x + 92;
   const int barW = 58;
   const int gap = 10;
   for (int i = 1; i <= 10; ++i) {
     const int bx = barsX + (i - 1) * (barW + gap);
     const bool lit = (i <= currentVal);
-    // Slightly taller staircase visual for cute clarity
-    const int barH = 38 + (i * 3);
-    const int by = y + 72 - barH;
-    canvas.fillRoundRect(bx, by, barW, barH, 10, rgb(lit ? activeCol : 0xF3E8EE));
+    const int barH = 40 + (i * 3);
+    const int by = y + 76 - barH;
+    canvas.fillRoundRect(bx, by, barW, barH, 10, rgb(lit ? activeCol : 0xF3E4EC));
     canvas.drawRoundRect(bx, by, barW, barH, 10, rgb(lit ? activeDark : kColCardBorder));
     drawTextCentered(String(i), bx + barW / 2, by + barH / 2,
-                     &fonts::FreeSansBold9pt7b, 0.95f, lit ? 0xFFFFFF : kColMuted);
-    addHit(bx, y, barW, 76, setAct, i);
+                     &fonts::FreeSansBold12pt7b, 0.9f, lit ? 0xFFFFFF : kColMuted);
+    addHit(bx, y, barW, 80, setAct, i);
   }
 
-  // [+] button
   const int plusX = barsX + 10 * (barW + gap) + 6;
-  drawButton3D(plusX, y, 76, 72, kColCard, kColShadow, 16);
-  drawTextCentered("+", plusX + 38, y + 36, &fonts::FreeSansBold24pt7b, 1.0f, kColInk);
-  addHit(plusX, y, 76, 72, stepAct, +1);
+  drawButton3D(plusX, y, 76, 76, kColCard, kColShadow, 18);
+  drawTextCentered("+", plusX + 38, y + 38, &fonts::FreeSansBold24pt7b, 1.1f, kColInk);
+  addHit(plusX, y, 76, 76, stepAct, +1);
 
   if (allowZero) {
     const int muteX = plusX + 90;
     const bool isMuted = (currentVal == 0);
-    drawButton3D(muteX, y, 96, 72, isMuted ? kColCoral : kColPinkBg,
-                 isMuted ? kColCoralDark : kColPink, 16);
-    drawTextCentered("靜音", muteX + 48, y + 36, &fonts::efontTW_24_b, 0.95f,
+    drawButton3D(muteX, y, 102, 76, isMuted ? kColCoral : kColPinkBg,
+                 isMuted ? kColCoralDark : kColPink, 18);
+    drawTextCentered("靜音", muteX + 51, y + 38, &fonts::efontTW_24_b, 1.15f,
                      isMuted ? 0xFFFFFF : kColPinkDark);
-    addHit(muteX, y, 96, 72, setAct, 0);
+    addHit(muteX, y, 102, 76, setAct, 0);
   }
 }
 
 void renderModalOverlay() {
   if (activeModal == OverlayModal::kNone) return;
 
-  // Clear background hitZones so clicks only interact with the modal (or close backdrop)
   hitZones.clear();
   addHit(0, 0, kScreenW, kScreenH, kActCloseModal);
 
   if (activeModal == OverlayModal::kVolume) {
-    const int mx = 100;
-    const int my = 176;
-    const int mw = 1080;
-    const int mh = 340;
-    drawSoftCard(mx, my, mw, mh, kColCard, kColSky, 30, 4);
-    addHit(mx, my, mw, mh, kActNone);  // Swallow clicks inside modal box
-
-    drawSpeakerIcon(mx + 56, my + 56, 3, kColSkyDark);
-    const uint8_t vol = store.volumeStep();
-    drawTextLeft("音量調整（10 格）：" + (vol == 0 ? String("靜音") : (String(vol) + " / 10")),
-                 mx + 96, my + 56, &fonts::efontTW_24_b, 1.35f, kColInk);
-
-    drawTenStepRow(mx + 42, my + 126, vol, true, kColSky, kColSkyDark,
-                   kActSetVolume, kActStepVolume);
-
-    drawButton3D(kScreenW / 2 - 140, my + 240, 280, 72, kColPink, kColPinkDark, 20);
-    drawTextCentered("完成並記憶", kScreenW / 2, my + 276, &fonts::efontTW_24_b, 1.15f, 0xFFFFFF);
-    addHit(kScreenW / 2 - 140, my + 240, 280, 72, kActCloseModal);
-  } else if (activeModal == OverlayModal::kSettings) {
-    const int mx = 100;
-    const int my = 96;
-    const int mw = 1080;
-    const int mh = 528;
-    drawSoftCard(mx, my, mw, mh, kColCard, kColPink, 30, 4);
+    const int mx = 96;
+    const int my = 164;
+    const int mw = 1088;
+    const int mh = 368;
+    drawSoftCard(mx, my, mw, mh, kColCard, kColSky, 32, 4);
     addHit(mx, my, mw, mh, kActNone);
 
-    // Header
-    canvas.fillRoundRect(mx + 4, my + 4, mw - 8, 76, 26, rgb(kColPink));
-    canvas.fillRect(mx + 4, my + 52, mw - 8, 28, rgb(kColPink));
-    drawGearIcon(mx + 48, my + 42, 13, 0xFFFFFF);
-    drawTextLeft("系統設定（調整後自動記憶）", mx + 76, my + 42,
-                 &fonts::efontTW_24_b, 1.3f, 0xFFFFFF);
-
-    // Row 1: Brightness (10 steps)
-    const uint8_t bri = store.brightnessStep();
-    drawSunIcon(mx + 54, my + 126, 15, kColPeach);
-    drawTextLeft("螢幕亮度：" + String(bri * 10) + "%（第 " + String(bri) + " / 10 格）",
-                 mx + 86, my + 126, &fonts::efontTW_24_b, 1.18f, kColInk);
-    drawTenStepRow(mx + 76, my + 160, bri, false, kColPeach, kColPeachDark,
-                   kActSetBrightness, kActStepBrightness);
-
-    // Row 2: Volume (10 steps)
+    drawSpeakerIcon(mx + 56, my + 60, 3, kColSkyDark);
     const uint8_t vol = store.volumeStep();
-    drawSpeakerIcon(mx + 54, my + 286, 2, kColSkyDark);
-    drawTextLeft("喇叭音量：" + (vol == 0 ? String("靜音") : (String(vol) + " / 10 格")),
-                 mx + 86, my + 286, &fonts::efontTW_24_b, 1.18f, kColInk);
-    drawTenStepRow(mx + 42, my + 320, vol, true, kColSky, kColSkyDark,
+    drawTextLeft("音量調整（10 格）：" + (vol == 0 ? String("靜音") : (String(vol) + " / 10")),
+                 mx + 100, my + 60, &fonts::efontTW_24_b, 1.5f, kColInk);
+
+    drawTenStepRow(mx + 42, my + 132, vol, true, kColSky, kColSkyDark,
                    kActSetVolume, kActStepVolume);
 
-    // Done button
-    drawButton3D(kScreenW / 2 - 150, my + 428, 300, 74, kColMint, kColMintDark, 20);
-    drawTextCentered("完成並記憶設定", kScreenW / 2, my + 465, &fonts::efontTW_24_b, 1.15f, 0xFFFFFF);
-    addHit(kScreenW / 2 - 150, my + 428, 300, 74, kActCloseModal);
+    drawButton3D(kScreenW / 2 - 160, my + 254, 320, 82, kColPink, kColPinkDark, 22);
+    drawTextCentered("完成並記憶", kScreenW / 2, my + 295, &fonts::efontTW_24_b, 1.38f, 0xFFFFFF);
+    addHit(kScreenW / 2 - 160, my + 254, 320, 82, kActCloseModal);
+  } else if (activeModal == OverlayModal::kSettings) {
+    const int mx = 96;
+    const int my = 80;
+    const int mw = 1088;
+    const int mh = 560;
+    drawSoftCard(mx, my, mw, mh, kColCard, kColPink, 32, 4);
+    addHit(mx, my, mw, mh, kActNone);
+
+    canvas.fillRoundRect(mx + 4, my + 4, mw - 8, 80, 28, rgb(kColPink));
+    canvas.fillRect(mx + 4, my + 54, mw - 8, 30, rgb(kColPink));
+    drawGearIcon(mx + 50, my + 44, 14, 0xFFFFFF);
+    drawTextLeft("系統設定（調整後自動記憶）", mx + 82, my + 44,
+                 &fonts::efontTW_24_b, 1.48f, 0xFFFFFF);
+
+    const uint8_t bri = store.brightnessStep();
+    drawSunIcon(mx + 54, my + 130, 16, kColPeach);
+    drawTextLeft("螢幕亮度：" + String(bri * 10) + "%（第 " + String(bri) + " / 10 格）",
+                 mx + 90, my + 130, &fonts::efontTW_24_b, 1.35f, kColInk);
+    drawTenStepRow(mx + 76, my + 170, bri, false, kColPeach, kColPeachDark,
+                   kActSetBrightness, kActStepBrightness);
+
+    const uint8_t vol = store.volumeStep();
+    drawSpeakerIcon(mx + 54, my + 302, 2, kColSkyDark);
+    drawTextLeft("喇叭音量：" + (vol == 0 ? String("靜音") : (String(vol) + " / 10 格")),
+                 mx + 90, my + 302, &fonts::efontTW_24_b, 1.35f, kColInk);
+    drawTenStepRow(mx + 42, my + 340, vol, true, kColSky, kColSkyDark,
+                   kActSetVolume, kActStepVolume);
+
+    drawButton3D(kScreenW / 2 - 170, my + 450, 340, 82, kColMint, kColMintDark, 22);
+    drawTextCentered("完成並記憶設定", kScreenW / 2, my + 491, &fonts::efontTW_24_b, 1.38f, 0xFFFFFF);
+    addHit(kScreenW / 2 - 170, my + 450, 340, 82, kActCloseModal);
+  } else if (activeModal == OverlayModal::kBookshelf) {
+    const int mx = 110;
+    const int my = 76;
+    const int mw = 1060;
+    const int mh = 568;
+    drawSoftCard(mx, my, mw, mh, kColCard, kColLav, 32, 4);
+    addHit(mx, my, mw, mh, kActNone);
+
+    canvas.fillRoundRect(mx + 4, my + 4, mw - 8, 80, 28, rgb(kColLav));
+    canvas.fillRect(mx + 4, my + 54, mw - 8, 30, rgb(kColLav));
+    drawStarIcon(mx + 48, my + 44, 14, kColHoney);
+    drawTextLeft("課程書架（切換年級 / 教科書版本）", mx + 80, my + 44,
+                 &fonts::efontTW_24_b, 1.45f, 0xFFFFFF);
+
+    // List up to 4 course packs cleanly in 2x2 cards
+    const size_t nPacks = std::min<size_t>(store.packCount(), 4);
+    for (size_t i = 0; i < nPacks; ++i) {
+      const auto& pk = store.pack(i);
+      const bool selected = (i == store.activePackIndex());
+      const int col = static_cast<int>(i % 2);
+      const int row = static_cast<int>(i / 2);
+      const int px = mx + 36 + col * 504;
+      const int py = my + 108 + row * 144;
+      const int pw = 484;
+      const int ph = 124;
+
+      drawSoftCard(px, py, pw, ph, selected ? kColPinkBg : kColBg,
+                   selected ? kColPink : kColCardBorder, 22, 3);
+      drawTextLeft(pk.titleZh, px + 26, py + 44, &fonts::efontTW_24_b, 1.4f,
+                   selected ? kColPinkDark : kColInk);
+      drawTextLeft(pk.subtitle, px + 26, py + 90, &fonts::efontTW_24_b, 1.0f, kColMuted);
+      if (selected) {
+        drawPill(px + pw - 126, py + 20, 106, 40, kColPink, kColPinkDark, 14);
+        drawTextCentered("使用中", px + pw - 73, py + 40, &fonts::efontTW_24_b, 0.95f, 0xFFFFFF);
+      }
+      addHit(px, py, pw, ph, kActSelectPack, static_cast<int>(i));
+    }
+
+    // Extensibility hint for Grade 6 / 康軒 / 翰林 / 何嘉仁 / 南一
+    drawPill(mx + 36, my + 398, mw - 72, 62, kColSkyBg, kColSky, 18);
+    drawTextCentered("擴充提示：將小六 / 康軒 / 翰林 / 何嘉仁教材放進 SD 卡 /english_trainer/ 即自動顯示！",
+                     kScreenW / 2, my + 429, &fonts::efontTW_24_b, 0.98f, kColSkyDark);
+
+    drawButton3D(kScreenW / 2 - 140, my + 474, 280, 74, kColPink, kColPinkDark, 20);
+    drawTextCentered("關閉書架", kScreenW / 2, my + 511, &fonts::efontTW_24_b, 1.32f, 0xFFFFFF);
+    addHit(kScreenW / 2 - 140, my + 474, 280, 74, kActCloseModal);
   }
 }
 
@@ -1263,7 +1435,6 @@ void renderHeaderPartial() {
     headerOnlyDirty = false;
     return;
   }
-  // Redraw only the top 88px header band into canvas and clip-push ONLY those 88 lines
   switch (currentScreen) {
     case Screen::kHome:
       renderHomeHeader();
@@ -1351,6 +1522,20 @@ void handleAction(const HitZone& hit) {
       activeModal = OverlayModal::kSettings;
       uiDirty = true;
       break;
+    case kActOpenBookshelfModal:
+      activeModal = OverlayModal::kBookshelf;
+      uiDirty = true;
+      break;
+    case kActSelectPack:
+      if (store.selectPack(static_cast<size_t>(hit.arg))) {
+        audioPlayer.setAudioBaseDir(store.activePack().audioDir);
+        homePage = 0;
+        activeUnitIdx = 0;
+        activeModal = OverlayModal::kNone;
+        audioPlayer.playSfxOk();
+        uiDirty = true;
+      }
+      break;
     case kActCloseModal:
       activeModal = OverlayModal::kNone;
       store.flushIfNeeded(millis(), true);
@@ -1367,6 +1552,30 @@ void handleAction(const HitZone& hit) {
       break;
     case kActStepBrightness:
       applyBrightness(static_cast<int>(store.brightnessStep()) + hit.arg);
+      break;
+    case kActPetBunny:
+      bunnyQuoteIdx = (bunnyQuoteIdx + 1) % 5;
+      bunnyWink = !bunnyWink;
+      audioPlayer.playSfxOk();
+      uiDirty = true;
+      break;
+    case kActHomePrevPage:
+      if (homePage > 0) {
+        --homePage;
+        uiDirty = true;
+      }
+      break;
+    case kActHomeNextPage:
+      if (homePage + 1 < homeTotalPages()) {
+        ++homePage;
+        uiDirty = true;
+      }
+      break;
+    case kActHomeGotoPage:
+      if (hit.arg >= 0 && static_cast<size_t>(hit.arg) < homeTotalPages()) {
+        homePage = static_cast<size_t>(hit.arg);
+        uiDirty = true;
+      }
       break;
     case kActMistakes:
       isMistakeSession = true;
@@ -1497,6 +1706,15 @@ void handleAction(const HitZone& hit) {
   }
 }
 
+void triggerTapAt(int tx, int ty) {
+  for (int i = static_cast<int>(hitZones.size()) - 1; i >= 0; --i) {
+    if (hitZones[i].rect.contains(tx, ty)) {
+      handleAction(hitZones[i]);
+      return;
+    }
+  }
+}
+
 }  // namespace
 
 void setup() {
@@ -1517,8 +1735,8 @@ void setup() {
 
   audioPlayer.init();
   store.init(audioPlayer.sdFs());
+  audioPlayer.setAudioBaseDir(store.activePack().audioDir);
 
-  // Restore saved brightness & 10-step volume from NVS
   M5.Display.setBrightness(store.brightnessPwm());
   audioPlayer.setVolumeStep(store.volumeStep());
 
@@ -1534,13 +1752,37 @@ void loop() {
 
   const auto td = M5.Touch.getDetail();
   if (td.wasPressed()) {
-    const int tx = td.x;
-    const int ty = td.y;
-    for (int i = static_cast<int>(hitZones.size()) - 1; i >= 0; --i) {
-      if (hitZones[i].rect.contains(tx, ty)) {
-        handleAction(hitZones[i]);
-        break;
+    touchDown = true;
+    touchStartX = td.x;
+    touchStartY = td.y;
+    touchLastX = td.x;
+    touchLastY = td.y;
+    // Instant tap response on non-swipe screens & modals
+    if (currentScreen != Screen::kHome || activeModal != OverlayModal::kNone ||
+        touchStartY < kTopBarH || touchStartX < 316) {
+      triggerTapAt(td.x, td.y);
+      touchDown = false;
+    }
+  } else if (touchDown && td.isPressed()) {
+    touchLastX = td.x;
+    touchLastY = td.y;
+  } else if (touchDown && td.wasReleased()) {
+    touchDown = false;
+    const int dx = touchLastX - touchStartX;
+    const int dy = touchLastY - touchStartY;
+    if (currentScreen == Screen::kHome && activeModal == OverlayModal::kNone &&
+        std::abs(dx) >= 55 && std::abs(dx) > std::abs(dy)) {
+      // Horizontal swipe flips Home 2x2 unit page!
+      if (dx < 0 && homePage + 1 < homeTotalPages()) {
+        ++homePage;
+        uiDirty = true;
+      } else if (dx > 0 && homePage > 0) {
+        --homePage;
+        uiDirty = true;
       }
+    } else {
+      // Normal tap on unit card / page arrow / page dot
+      triggerTapAt(touchStartX, touchStartY);
     }
   }
 
@@ -1554,8 +1796,6 @@ void loop() {
     renderHeaderPartial();
   }
 
-  // Non-blocking debounced NVS save during idle
   store.flushIfNeeded(nowMs, false);
-
   vTaskDelay(1);
 }

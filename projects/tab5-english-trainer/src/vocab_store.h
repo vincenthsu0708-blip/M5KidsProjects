@@ -8,6 +8,15 @@
 
 namespace trainer {
 
+struct CoursePackInfo {
+  String id;         // e.g. "moe_g5", "kanghsuan_g5", "hanlin_g5", "moe_g6"
+  String titleZh;    // e.g. "小五・教育部核心"
+  String subtitle;   // e.g. "跨版本 160 核心單字"
+  String vocabPath;  // empty = built-in Flash, or "/english_trainer/<pack>/vocab.json"
+  String audioDir;   // e.g. "/english_trainer/audio" or "/english_trainer/<pack>/audio"
+  bool isBuiltin = false;
+};
+
 struct UnitInfo {
   String id;
   String titleZh;
@@ -34,6 +43,13 @@ struct WordProgress {
 class VocabStore {
  public:
   void init(fs::FS* sdFs);
+
+  // Multi-course bookshelf API
+  size_t packCount() const { return packs_.size(); }
+  const CoursePackInfo& pack(size_t idx) const { return packs_[idx]; }
+  size_t activePackIndex() const { return activePackIdx_; }
+  const CoursePackInfo& activePack() const { return packs_[activePackIdx_]; }
+  bool selectPack(size_t packIdx);
 
   size_t unitCount() const { return units_.size(); }
   size_t wordCount() const { return words_.size(); }
@@ -70,11 +86,20 @@ class VocabStore {
   void flushIfNeeded(uint32_t nowMs, bool force = false);
 
  private:
+  void discoverPacks();
+  void loadGlobalPrefs();
+  void loadActivePackData();
   void loadBuiltin();
-  bool tryLoadFromSd(fs::FS* sdFs);
-  void loadProgress();
-  void saveProgressNow();
+  bool tryLoadFromSdFile(const String& path);
+  String packPrefsNamespace(const String& packId) const;
+  void loadPackProgress();
+  void saveAllNow();
   void markDirty();
+
+  fs::FS* sdFs_ = nullptr;
+  std::vector<CoursePackInfo> packs_;
+  size_t activePackIdx_ = 0;
+  String savedActivePackId_ = "moe_g5";
 
   std::vector<UnitInfo> units_;
   std::vector<WordEntry> words_;
@@ -82,8 +107,8 @@ class VocabStore {
   bool loadedFromSd_ = false;
   uint32_t totalXp_ = 0;
   uint32_t streak_ = 0;
-  uint8_t volumeStep_ = 8;      // default 8/10
-  uint8_t brightnessStep_ = 7;  // default 7/10 (~75%)
+  uint8_t volumeStep_ = 8;
+  uint8_t brightnessStep_ = 7;
   bool dirty_ = false;
   uint32_t lastDirtyMs_ = 0;
 };
