@@ -17,3 +17,10 @@
   2. 產出 **M5Launcher SD 卡專用**純 App 映像檔（`docs/firmware/<app>/<app>_<device>.bin`，直接複製自 `.pio/build/<env>/firmware.bin`），放入 microSD 卡即可在螢幕上切換不同程式。
   3. 產出 **Chrome Web Serial (ESP Web Tools / esptool-js)** 用的 `0x0` 單一合併檔（`docs/firmware/<app>/<app>_<device>_merged.bin`）與 `manifest_*.json`，並更新 `docs/firmware/catalog.json`。
 - 提醒：透過 USB 燒錄 `merged.bin` 至 `0x0` 會覆蓋整顆 Flash（含 M5Launcher）；日常切換多個小孩程式請優先使用 M5Launcher SD 卡載入純 App `.bin`。
+
+## 四、 Tab5 繪圖效能、FreeRTOS 與兒童 UI 標準（後續專案強制遵守）
+- **嚴禁全螢幕 `1280×720` PSRAM Sprite 軟體轉置**：移除 `1.84 MB` 全螢幕 `M5Canvas` `pushSprite(0, 0)` 做法，一律改以 **`M5.Display.startWrite()` / `M5.Display.endWrite()` 直接繪製**，搭配**局部重繪（Partial Redraw）**與**開機背光先關後亮**（先 `setBrightness(0)` 畫完首幀再恢復 NVS 亮度）。
+- **FreeRTOS 雙核防卡頓**：音訊播放與 SD 卡讀取必須放在 Core 1 獨立任務（搭配 `xQueueOverwrite`），NVS 寫入須做延遲防抖（~1.2s），主迴圈使用 `vTaskDelay(1)` 維持觸控即時跟手。
+- **方向對齊與自動旋轉**：Tab5 預設使用 `setRotation(3)` 對齊 M5Launcher，並以低耗電 BMI270 加速度計輪詢（`350 ms`）實作 `3 ↔ 1` 自動旋轉＋設定頁手動翻轉／開關。
+- **兒童向 UI 與擴充性**：字體配合 5 吋 `294 PPI` 放大（主標題/卡片 `1.45x~1.95x`、按鈕 `1.2x~1.65x`）、避免單頁硬塞卡片（改用 2×2 寬敞滑動卡片＋左右圓形翻頁鍵＋底部圓點頁碼）、維持可愛馬卡龍粉彩與大吉祥物風格，並採用 SD 卡資料驅動多教材書架架構。
+
