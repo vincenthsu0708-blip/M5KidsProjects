@@ -436,26 +436,19 @@
     html { scroll-behavior: smooth; }
 
     .quick-nav {
-      position: sticky;
-      top: 10px;
-      z-index: 40;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       gap: 8px;
-      background: rgba(255, 255, 255, 0.94);
-      backdrop-filter: blur(8px);
-      border: 1px solid var(--line);
-      border-radius: 14px;
-      padding: 10px 14px;
-      margin-bottom: 18px;
-      box-shadow: 0 8px 22px rgba(15, 23, 42, 0.08);
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(255, 255, 255, 0.24);
     }
 
     .quick-nav-label {
-      font-size: 0.84rem;
+      font-size: 0.86rem;
       font-weight: 800;
-      color: var(--muted);
+      color: rgba(255, 255, 255, 0.92);
       margin-right: 4px;
       white-space: nowrap;
     }
@@ -464,42 +457,42 @@
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      padding: 6px 12px;
+      padding: 6px 13px;
       border-radius: 999px;
-      background: #f1f5f9;
-      border: 1px solid #dbe4f0;
-      color: var(--ink);
+      background: rgba(255, 255, 255, 0.2);
+      border: 1px solid rgba(255, 255, 255, 0.42);
+      color: #fff;
       text-decoration: none;
-      font-size: 0.85rem;
+      font-size: 0.86rem;
       font-weight: 700;
       white-space: nowrap;
       transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
     }
 
     .quick-chip:hover {
-      background: var(--primary);
-      border-color: var(--primary);
-      color: #fff;
+      background: #fff;
+      border-color: #fff;
+      color: var(--primary);
     }
 
     .quick-chip.apk {
-      background: #eef2ff;
-      border-color: #c7d2fe;
-      color: #3730a3;
-    }
-
-    .quick-chip.apk:hover {
-      background: #4f46e5;
-      border-color: #4f46e5;
+      background: rgba(219, 39, 119, 0.85);
+      border-color: rgba(255, 255, 255, 0.65);
       color: #fff;
     }
 
+    .quick-chip.apk:hover {
+      background: #fff;
+      border-color: #fff;
+      color: #be185d;
+    }
+
     .app-card {
-      scroll-margin-top: 84px;
+      scroll-margin-top: 24px;
     }
 
     #esptoolPanel {
-      scroll-margin-top: 84px;
+      scroll-margin-top: 24px;
     }
 
     .toast {
@@ -537,6 +530,10 @@
             <span class="badge">M5Launcher SD / OTA</span>
             <span class="badge">ESP Web Tools + esptool-js</span>
           </div>
+          <nav id="quickNav" class="quick-nav" aria-label="專案快捷導覽">
+            <span class="quick-nav-label">⚡ 快速跳轉：</span>
+            <a class="quick-chip" href="#esptoolPanel">🛠️ esptool-js 燒錄工具</a>
+          </nav>
         </div>
         <a class="repo-link" href="https://github.com/vincenthsu0708-blip/M5KidsProjects" target="_blank" rel="noopener">
           GitHub 倉庫 ↗
@@ -572,11 +569,6 @@
       你的 CoreS3 與 Tab5 目前皆已安裝 M5Launcher。<strong>方式一（下載純 App <code>.bin</code> 放 SD 卡）不會覆蓋 M5Launcher</strong>；
       若使用<strong>方式二（USB 燒錄 <code>0x0</code> 合併檔）</strong>則會直接覆寫整顆 Flash（包含 M5Launcher），請確認需求再執行 USB 燒錄。
     </div>
-
-    <nav id="quickNav" class="quick-nav" aria-label="專案快捷導覽">
-      <span class="quick-nav-label">⚡ 快速跳轉：</span>
-      <a class="quick-chip" href="#esptoolPanel">🛠️ esptool-js 燒錄工具</a>
-    </nav>
 
     <div class="section-title">
       <h2>📦 可用兒童專案韌體</h2>
