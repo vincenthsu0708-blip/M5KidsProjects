@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>國小五年級數學樂園</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body class="theme-eink">
+  <div id="app" class="app-shell">
+    <!-- Cute Top Header -->
+    <header class="top-bar">
+      <div class="top-left">
+        <button id="btn-back" class="candy-btn btn-pink hidden" aria-label="返回">◀ 返回</button>
+        <div class="brand-badge">
+          <span class="brand-icon">🐰</span>
+          <span class="brand-title" id="header-title">小五數學樂園</span>
+        </div>
+      </div>
+      <div class="top-right">
+        <span class="stat-pill pill-peach" id="stat-streak" title="連續學習天數">🔥 0天</span>
+        <span class="stat-pill pill-honey" id="stat-xp" title="累積經驗值">⭐ 0 XP</span>
+        <button id="btn-settings" class="candy-btn btn-lav" aria-label="設定">⚙ 設定</button>
+      </div>
+    </header>
+
+    <main class="main-stage">
+      <!-- VIEW 1: Home / Bunny Mascot + 2x2 Paginated Math Units -->
+      <section id="view-home" class="view active">
+        <div class="home-layout">
+          <aside class="mascot-card">
+            <div class="mascot-top">
+              <div class="bunny-wrap" id="btn-bunny-tap" role="button" aria-label="點點小兔打氣">
+                <svg class="bunny-svg" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+                  <ellipse cx="42" cy="28" rx="11" ry="25" fill="#FFFFFF" stroke="#4A2E3B" stroke-width="3.2"/>
+                  <ellipse cx="42" cy="30" rx="5.5" ry="16" fill="#A7F3D0"/>
+                  <ellipse cx="78" cy="28" rx="11" ry="25" fill="#FFFFFF" stroke="#4A2E3B" stroke-width="3.2"/>
+                  <ellipse cx="78" cy="30" rx="5.5" ry="16" fill="#A7F3D0"/>
+                  <circle cx="60" cy="72" r="36" fill="#FFFFFF" stroke="#4A2E3B" stroke-width="3.2"/>
+                  <!-- Cute Mint Bow -->
+                  <circle cx="84" cy="48" r="6" fill="#34D399" stroke="#4A2E3B" stroke-width="2.4"/>
+                  <ellipse cx="76" cy="46" rx="7" ry="5" fill="#34D399" stroke="#4A2E3B" stroke-width="2.4"/>
+                  <ellipse cx="92" cy="51" rx="7" ry="5" fill="#34D399" stroke="#4A2E3B" stroke-width="2.4"/>
+                  <!-- Eyes -->
+                  <circle cx="47" cy="69" r="4.5" fill="#4A2E3B"/>
+                  <circle cx="45.5" cy="67.5" r="1.5" fill="#FFFFFF"/>
+                  <circle cx="73" cy="69" r="4.5" fill="#4A2E3B"/>
+                  <circle cx="71.5" cy="67.5" r="1.5" fill="#FFFFFF"/>
+                  <!-- Blush -->
+                  <ellipse cx="37" cy="77" rx="6.5" ry="4" fill="#F9A8D4"/>
+                  <ellipse cx="83" cy="77" rx="6.5" ry="4" fill="#F9A8D4"/>
+                  <!-- Nose & Smile -->
+                  <ellipse cx="60" cy="76" rx="3.5" ry="2.5" fill="#F472B6"/>
+                  <path d="M53 81 Q60 88 67 81" fill="none" stroke="#4A2E3B" stroke-width="2.8" stroke-linecap="round"/>
+                  <!-- Sparkles -->
+                  <circle cx="18" cy="52" r="3.5" fill="#FBBF24"/>
+                  <circle cx="104" cy="74" r="3" fill="#38BDF8"/>
+                </svg>
+              </div>
+              <div class="mascot-bubble">
+                <div class="bubble-say" id="bunny-speech">嗨！每題都有小兔步驟詳解，一起輕鬆學數學 ✨</div>
+                <div class="bubble-progress" id="home-progress-text">已收集 0 / 30 顆星</div>
+              </div>
+            </div>
+
+            <div class="mascot-actions">
+              <button id="btn-mistakes" class="candy-btn btn-coral full-width">
+                📝 數學錯題本 (<span id="mistake-count">0</span>)
+              </button>
+            </div>
+          </aside>
+
+          <div class="units-pane">
+            <div id="unit-grid" class="unit-grid"></div>
+            <div class="pager-bar">
+              <button id="btn-unit-prev" class="circle-pager-btn" aria-label="上一頁">◀</button>
+              <div id="unit-dots" class="pager-dots"></div>
+              <button id="btn-unit-next" class="circle-pager-btn" aria-label="下一頁">▶</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: Concept Study Cards (觀念小秘笈) -->
+      <section id="view-concept" class="view">
+        <div class="sub-toolbar">
+          <span id="cc-counter" class="counter-badge">秘笈 1 / 2</span>
+          <button id="btn-cc-start-quiz" class="candy-btn btn-pink">🎯 開始 10 題闖關</button>
+        </div>
+
+        <div class="concept-card" id="cc-swipe-area">
+          <div id="cc-title" class="cc-title">小數的位值家族</div>
+          <div id="cc-formula" class="cc-formula">公式</div>
+          <div id="cc-example" class="cc-example">範例</div>
+          <div id="cc-steps" class="steps-list"></div>
+          <div id="cc-tip" class="tip-banner">🐰 小兔口訣</div>
+        </div>
+
+        <div class="pager-bar">
+          <button id="btn-cc-prev" class="candy-btn btn-white">◀ 上一張秘笈</button>
+          <button id="btn-cc-next" class="candy-btn btn-sky">下一張秘笈 ▶</button>
+        </div>
+      </section>
+
+      <!-- VIEW 3: Quiz -->
+      <section id="view-quiz" class="view">
+        <div class="quiz-header">
+          <span id="quiz-progress" class="counter-badge">第 1 / 10 題</span>
+          <span id="quiz-hearts" class="hearts-display">❤️❤️❤️❤️❤️</span>
+          <span id="quiz-combo" class="combo-badge">Combo 0</span>
+        </div>
+
+        <div class="quiz-prompt-card">
+          <div id="quiz-mode-tag" class="mode-tag">多位小數加法</div>
+          <div id="quiz-prompt-main" class="quiz-prompt-main"></div>
+          <div id="quiz-svg-wrap" class="quiz-svg-wrap hidden"></div>
+        </div>
+
+        <div id="quiz-choices" class="quiz-choices"></div>
+
+        <!-- Feedback bar -->
+        <div id="quiz-feedback" class="quiz-feedback hidden">
+          <div id="quiz-feedback-text" class="feedback-text"></div>
+          <div class="feedback-btns">
+            <button id="btn-quiz-explain" class="candy-btn btn-honey">💡 看詳解</button>
+            <button id="btn-quiz-next" class="candy-btn btn-pink">下一題 ▶</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 4: Quiz Result -->
+      <section id="view-result" class="view">
+        <div class="result-card">
+          <div id="result-emoji" class="result-emoji">🎉</div>
+          <h2 id="result-title" class="result-title">闖關成功！</h2>
+          <div id="result-summary" class="result-summary">答對 10 / 10 題 ・ 獲得 ★★★</div>
+          <div class="result-actions">
+            <button id="btn-result-retry-wrong" class="candy-btn btn-coral hidden">🔁 重練本次錯題</button>
+            <button id="btn-result-again" class="candy-btn btn-sky">🎯 再挑戰一組新題</button>
+            <button id="btn-result-home" class="candy-btn btn-pink">🏠 回到單元地圖</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 5: Mistakes Notebook -->
+      <section id="view-mistakes" class="view">
+        <div class="sub-toolbar">
+          <span id="mistakes-header-count" class="counter-badge">共 0 個錯題</span>
+          <button id="btn-mistakes-quiz" class="candy-btn btn-pink">🎯 錯題總複習</button>
+        </div>
+        <div id="mistakes-list" class="mistakes-grid"></div>
+        <div class="pager-bar">
+          <button id="btn-mk-prev" class="circle-pager-btn" aria-label="上一頁">◀</button>
+          <span id="mk-page-info" class="counter-badge">1 / 1</span>
+          <button id="btn-mk-next" class="circle-pager-btn" aria-label="下一頁">▶</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Unit Mode Picker Modal -->
+  <div id="modal-unit" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <h3 id="modal-unit-title" class="modal-title">🔢 單元 1：多位小數與加減</h3>
+      <p id="modal-unit-sub" class="modal-sub">位值、對齊小數點</p>
+      <div class="modal-btn-col">
+        <button id="btn-mode-concept" class="candy-btn btn-sky full-width">📖 觀念小秘笈（先看口訣與範例）</button>
+        <button id="btn-mode-quiz" class="candy-btn btn-pink full-width">🎯 10 題闖關練習（每題附詳解）</button>
+        <button id="btn-modal-unit-close" class="candy-btn btn-white full-width">取消</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Step-by-Step Kid-Friendly Solution Modal -->
+  <div id="modal-solution" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-box solution-box">
+      <div class="sol-head">
+        <h3 id="sol-title" class="modal-title">🐰 小兔老師一步一步算</h3>
+        <span id="sol-answer-badge" class="counter-badge">正解：12</span>
+      </div>
+      <div id="sol-question" class="sol-question"></div>
+      <div id="sol-steps" class="steps-list"></div>
+      <div id="sol-tip" class="tip-banner"></div>
+      <button id="btn-sol-close" class="candy-btn btn-pink full-width">我懂了！繼續 ▶</button>
+    </div>
+  </div>
+
+  <!-- Settings & Parent Gate Modal -->
+  <div id="modal-settings" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <h3 class="modal-title">⚙ 顯示與安全設定</h3>
+
+      <div class="setting-group">
+        <div class="setting-label">顯示風格（可愛馬卡龍雙主題）</div>
+        <div class="seg-row">
+          <button id="btn-theme-eink" class="seg-btn">電子紙高對比</button>
+          <button id="btn-theme-color" class="seg-btn">草莓牛奶彩屏</button>
+        </div>
+      </div>
+
+      <div class="setting-group">
+        <div class="setting-label">螢幕方向</div>
+        <div class="seg-row">
+          <button id="btn-ori-auto" class="seg-btn">自動旋轉</button>
+          <button id="btn-ori-portrait" class="seg-btn">直向</button>
+          <button id="btn-ori-landscape" class="seg-btn">橫向</button>
+        </div>
+      </div>
+
+      <div class="setting-group">
+        <div class="setting-label">答題音效</div>
+        <div class="seg-row">
+          <button id="btn-sfx-on" class="seg-btn">開啟音效</button>
+          <button id="btn-sfx-off" class="seg-btn">靜音</button>
+        </div>
+      </div>
+
+      <div class="setting-group parent-zone">
+        <div class="setting-label">🔒 家長防誤觸退出（解鎖算術題）</div>
+        <div id="parent-gate-row" class="parent-gate-row">
+          <span id="parent-question" class="parent-q">7 + 8 = ?</span>
+          <input id="parent-answer" type="number" inputmode="numeric" class="parent-input" placeholder="答案" />
+          <button id="btn-parent-exit" class="candy-btn btn-coral">退出 App</button>
+        </div>
+      </div>
+
+      <div id="device-info-text" class="device-info">離線版 v1.0.0（108 課綱小五數學）</div>
+
+      <button id="btn-settings-close" class="candy-btn btn-pink full-width">完成</button>
+    </div>
+  </div>
+
+  <script src="js/storage.js"></script>
+  <script src="js/sfx.js"></script>
+  <script src="js/math_engine.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

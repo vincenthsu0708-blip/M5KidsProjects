@@ -1,0 +1,46 @@
+name: Build Android Grade 5 Math APK
+
+on:
+  push:
+    branches:
+      - main
+      - feat/eink-math-grade5-apk
+    paths:
+      - "projects/eink-math-grade5-apk/**"
+      - ".github/workflows/build-math-apk.yml"
+  pull_request:
+    paths:
+      - "projects/eink-math-grade5-apk/**"
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle 8.8
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.8"
+
+      - name: Sync math web assets
+        run: python3 projects/eink-math-grade5-apk/scripts/sync_assets.py
+
+      - name: Build Debug APK
+        working-directory: projects/eink-math-grade5-apk/android
+        run: gradle assembleDebug --no-daemon
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: KidsMathGrade5-debug-apk
+          path: projects/eink-math-grade5-apk/android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30
