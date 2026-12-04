@@ -74,14 +74,14 @@
         "sha256": "52a427a49bf6a843d84cc3f191c7efa231d7f0c0a1f70d33834ee923f46e49a8"
       },
       "android_apk": {
-        "path": "firmware/english_trainer/KidsEnglishEInk_v1.2.0.apk",
-        "filename": "KidsEnglishEInk_v1.2.0.apk",
+        "path": "firmware/english_trainer/KidsEnglishEInk_v1.2.1.apk",
+        "filename": "KidsEnglishEInk_v1.2.1.apk",
         "short_label": "小五英文 APK",
         "label": "Android 離線安裝包 APK（可愛兔兔馬卡龍版｜含全部／五上／五下篩選）",
-        "hint": "新增「📚 全部｜🌸 五上｜🌻 五下」學期篩選與單元學期標籤，100% 離線內建 160 字與 483 組真人語音",
-        "version": "1.2.0",
-        "size": 18100992,
-        "sha256": "966966c4aa6ba6f81c3841f2ab1bd6843e72590bcaaa61f6be48ff87d2a86c88"
+        "hint": "新增「📚 全部｜🌸 五上｜🌻 五下」學期篩選與單元學期標籤（已修正窄螢幕標籤換行），100% 離線內建 160 字與 483 組真人語音",
+        "version": "1.2.1",
+        "size": 18101036,
+        "sha256": "2d50fa0591b44b6f3bf34950ddd3c32e595dfce7469a0ab57a2c185e65ab231b"
       }
     },
     {
@@ -91,14 +91,14 @@
       "icon": "🧮",
       "targets": [],
       "android_apk": {
-        "path": "firmware/math_grade5/KidsMathGrade5_v1.1.0.apk",
-        "filename": "KidsMathGrade5_v1.1.0.apk",
+        "path": "firmware/math_grade5/KidsMathGrade5_v1.1.1.apk",
+        "filename": "KidsMathGrade5_v1.1.1.apk",
         "short_label": "小五數學 APK",
         "label": "Android 離線安裝包 APK（108 課綱小五數學｜含全部／五上／五下篩選）",
-        "hint": "新增「📚 全部｜🌸 五上 (6)｜🌻 五下 (4)」學期篩選＋每題小兔步驟詳解＋向量幾何圖＋觀念小秘笈＋錯題本",
-        "version": "1.1.0",
-        "size": 3304361,
-        "sha256": "c7c1d3b4cdf2614533d6dc0488c10b642e5953b26ff9dec45c0c765cdc74f6a6"
+        "hint": "新增「📚 全部｜🌸 五上 (6)｜🌻 五下 (4)」學期篩選（已修正窄螢幕標籤換行）＋每題小兔步驟詳解＋向量幾何圖＋觀念小秘笈＋錯題本",
+        "version": "1.1.1",
+        "size": 3304441,
+        "sha256": "3cfdf40749d848978fea0f8cb5493313e54046f1656ec5f3864c94a45c33f198"
       }
     },
     {

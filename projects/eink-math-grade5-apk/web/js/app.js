@@ -98,7 +98,7 @@
       const starNum = MathStorage.getUnitStars(u.id);
       const stars = "★".repeat(starNum) + "☆".repeat(3 - starNum);
       const solved = MathStorage.getState().unitSolved[u.id] || 0;
-      const semLabel = sem === "5a" ? "🌸 五上" : "🌻 五下";
+      const semLabel = sem === "5a" ? "🌸五上" : "🌻五下";
 
       const card = document.createElement("button");
       card.className = "unit-card";
@@ -106,7 +106,7 @@
       card.innerHTML = `
         <div>
           <div class="unit-card-head">
-            <div>
+            <div class="unit-badges">
               <span class="unit-pill" style="background:${u.bg};border-color:${u.border}">UNIT ${String(globalIdx).padStart(2, "0")}</span>
               <span class="sem-tag">${semLabel}</span>
             </div>

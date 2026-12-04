@@ -113,7 +113,7 @@
 
     slice.forEach(({ unit: u, globalIdx, sem }) => {
       const theme = UNIT_THEMES[(globalIdx - 1) % UNIT_THEMES.length];
-      const semLabel = sem === "5a" ? "🌸 五上" : "🌻 五下";
+      const semLabel = sem === "5a" ? "🌸五上" : "🌻五下";
       const masteredInUnit = u.words.filter((w) => AppStorage.isMastered(w.id)).length;
       const stars =
         masteredInUnit === u.words.length
@@ -130,7 +130,7 @@
       card.innerHTML = `
         <div>
           <div class="unit-card-head">
-            <div>
+            <div class="unit-badges">
               <span class="unit-pill" style="background:${theme.bg};border-color:${theme.border}">UNIT ${String(globalIdx).padStart(2, "0")}</span>
               <span class="sem-tag">${semLabel}</span>
             </div>
