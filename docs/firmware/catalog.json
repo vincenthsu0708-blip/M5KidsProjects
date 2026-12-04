@@ -76,11 +76,29 @@
       "android_apk": {
         "path": "firmware/english_trainer/KidsEnglishEInk_v1.1.0.apk",
         "filename": "KidsEnglishEInk_v1.1.0.apk",
+        "short_label": "小五英文 APK",
         "label": "Android 離線安裝包 APK（可愛兔兔馬卡龍版｜E-Ink / 手機 / TCL NXTPAPER 通用）",
         "hint": "同步 Tab5 草莓牛奶馬卡龍可愛風格＋互動小兔吉祥物＋左右滑動翻頁，100% 離線內建 160 字與 483 組真人語音",
         "version": "1.1.0",
         "size": 18100440,
         "sha256": "5e802bef22e0cad563c2d847886239b1007a149a2647d1a84e88a69ff8c30cbe"
+      }
+    },
+    {
+      "id": "math_grade5",
+      "name": "國小五年級數學樂園",
+      "description": "對齊均一教育平台與教育部 108 課綱小五數學 10 大單元（跨康軒／翰林／南一版）：涵蓋多位小數、因數倍數、通分與異分母分數加減、四則巧算、多邊形面積圖解、體積容積、打折百分率與大單位時間計算；每題皆附小五一看就懂的小兔逐步詳解！",
+      "icon": "🧮",
+      "targets": [],
+      "android_apk": {
+        "path": "firmware/math_grade5/KidsMathGrade5_v1.0.0.apk",
+        "filename": "KidsMathGrade5_v1.0.0.apk",
+        "short_label": "小五數學 APK",
+        "label": "Android 離線安裝包 APK（108 課綱小五數學｜每題附小兔步驟詳解）",
+        "hint": "100% 離線動態無限出題＋向量幾何圖＋觀念小秘笈＋錯題本，支援電子紙高對比／草莓牛奶彩屏雙主題與家長防誤觸退出",
+        "version": "1.0.0",
+        "size": 3303757,
+        "sha256": "ff7ece5211fda1d0c6edfd914807aa75bb7ddd214cbfad7298341b0f45c80a70"
       }
     },
     {

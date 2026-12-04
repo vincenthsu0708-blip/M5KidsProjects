@@ -23,6 +23,7 @@
 | `projects/cores3-intercom` | 親子視訊對講機 (Intercom) | CoreS3 + Tab5 | 雙向 PTT 語音＋即時影像對講機，支援 SoftAP 直連與區網 Wi-Fi |
 | `projects/tab5-english-trainer` | 國小五年級英文單字樂園 | Tab5 | 教育部 108 課綱小五 160 字、離線真人標準/慢速發音、例句填空、Duolingo 風闖關測驗與多教材書架 |
 | `projects/eink-english-apk` | 國小五年級英文單字樂園 (Android 離線 APK) | 7～8 吋彩色 E-Ink / 手機 / TCL NXTPAPER 平板 | 複用小五 160 字題庫與 483 組真人語音，100% 離線 WebView APK，支援可愛馬卡龍電子紙高對比／草莓牛奶彩屏雙主題與家長防誤觸鎖定 |
+| `projects/eink-math-grade5-apk` | 國小五年級數學樂園 (Android 離線 APK) | 7～8 吋彩色 E-Ink / 手機 / TCL NXTPAPER 平板 | 對齊均一教育平台與 108 課綱小五 10 大單元（跨康軒／翰林／南一），動態出題＋向量幾何圖，每題皆附小五一看就懂的小兔逐步詳解與錯題本 |
 | `projects/cores3-ble-media` | CoreS3 BLE 藍牙多媒體遙控器 | CoreS3 | BLE HID 藍牙媒體遙控器（LVGL 介面＋FACES Gamepad3 實體按鍵支援） |
 
 ---
