@@ -86,22 +86,34 @@
     refreshHeaderStats();
   }
 
+  function updateSemesterTabs() {
+    const sem = AppStorage.getState().settings.semester || "all";
+    $("btn-sem-all").classList.toggle("active", sem === "all");
+    $("btn-sem-5a").classList.toggle("active", sem === "5a");
+    $("btn-sem-5b").classList.toggle("active", sem === "5b");
+  }
+
   // -------------------- HOME: UNIT MAP --------------------
   function renderHome() {
     if (!vocabData) return;
+    updateSemesterTabs();
+    const activeSem = AppStorage.getState().settings.semester || "all";
+    const indexedUnits = vocabData.units
+      .map((u, idx) => ({ unit: u, globalIdx: idx + 1, sem: idx + 1 <= 5 ? "5a" : "5b" }))
+      .filter((item) => activeSem === "all" || item.sem === activeSem);
+
     const perPage = unitPageSize();
-    const units = vocabData.units;
-    const totalPages = Math.max(1, Math.ceil(units.length / perPage));
+    const totalPages = Math.max(1, Math.ceil(indexedUnits.length / perPage));
     if (unitPage >= totalPages) unitPage = totalPages - 1;
     if (unitPage < 0) unitPage = 0;
 
-    const slice = units.slice(unitPage * perPage, (unitPage + 1) * perPage);
+    const slice = indexedUnits.slice(unitPage * perPage, (unitPage + 1) * perPage);
     const grid = $("unit-grid");
     grid.innerHTML = "";
 
-    slice.forEach((u, idx) => {
-      const globalIdx = unitPage * perPage + idx + 1;
+    slice.forEach(({ unit: u, globalIdx, sem }) => {
       const theme = UNIT_THEMES[(globalIdx - 1) % UNIT_THEMES.length];
+      const semLabel = sem === "5a" ? "🌸 五上" : "🌻 五下";
       const masteredInUnit = u.words.filter((w) => AppStorage.isMastered(w.id)).length;
       const stars =
         masteredInUnit === u.words.length
@@ -118,7 +130,10 @@
       card.innerHTML = `
         <div>
           <div class="unit-card-head">
-            <span class="unit-pill" style="background:${theme.bg};border-color:${theme.border}">UNIT ${String(globalIdx).padStart(2, "0")}</span>
+            <div>
+              <span class="unit-pill" style="background:${theme.bg};border-color:${theme.border}">UNIT ${String(globalIdx).padStart(2, "0")}</span>
+              <span class="sem-tag">${semLabel}</span>
+            </div>
             <span class="unit-emoji">${theme.emoji}</span>
           </div>
           <div class="unit-zh">${u.title_zh}</div>
@@ -129,7 +144,7 @@
           <span>${stars}</span>
         </div>
       `;
-      card.addEventListener("click", () => openUnitModal(u, globalIdx, theme.emoji));
+      card.addEventListener("click", () => openUnitModal(u, globalIdx, theme.emoji, semLabel));
       grid.appendChild(card);
     });
 
@@ -146,11 +161,11 @@
     refreshHeaderStats();
   }
 
-  function openUnitModal(unit, num, emoji) {
+  function openUnitModal(unit, num, emoji, semLabel) {
     selectedUnit = unit;
     const masteredInUnit = unit.words.filter((w) => AppStorage.isMastered(w.id)).length;
     $("modal-unit-title").textContent = `${emoji || "🐰"} 單元 ${num}：${unit.title_zh}`;
-    $("modal-unit-sub").textContent = `${unit.title_en} ・ 已熟記 ${masteredInUnit} / ${unit.words.length} 字`;
+    $("modal-unit-sub").textContent = `${semLabel || ""} ・ ${unit.title_en} ・ 已熟記 ${masteredInUnit} / ${unit.words.length} 字`;
     $("modal-unit").classList.remove("hidden");
   }
 
@@ -462,7 +477,7 @@
       try {
         const info = JSON.parse(window.AndroidBridge.getDeviceInfo());
         $("device-info-text").textContent =
-          `離線可愛版 v1.1.0 ・ ${info.brand} ${info.model} (${info.widthDp}×${info.heightDp}dp)`;
+          `離線可愛版 v1.2.0 ・ ${info.brand} ${info.model} (${info.widthDp}×${info.heightDp}dp)`;
       } catch (_) {}
     }
 
@@ -518,6 +533,14 @@
     $("btn-back").addEventListener("click", handleBackNavigation);
     $("btn-settings").addEventListener("click", openSettings);
     $("btn-settings-close").addEventListener("click", closeSettings);
+
+    ["all", "5a", "5b"].forEach((sem) => {
+      $(`btn-sem-${sem}`).addEventListener("click", () => {
+        AppStorage.updateSetting("semester", sem);
+        unitPage = 0;
+        renderHome();
+      });
+    });
 
     $("btn-bunny-tap").addEventListener("click", () => {
       bunnyQuoteIdx = (bunnyQuoteIdx + 1) % BUNNY_QUOTES.length;

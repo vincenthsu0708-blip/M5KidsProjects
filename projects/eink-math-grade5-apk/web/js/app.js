@@ -64,23 +64,41 @@
     refreshHeaderStats();
   }
 
+  function unitSemester(u, globalNum) {
+    return globalNum <= 6 ? "5a" : "5b";
+  }
+
+  function updateSemesterTabs() {
+    const sem = MathStorage.getState().settings.semester || "all";
+    $("btn-sem-all").classList.toggle("active", sem === "all");
+    $("btn-sem-5a").classList.toggle("active", sem === "5a");
+    $("btn-sem-5b").classList.toggle("active", sem === "5b");
+  }
+
   // -------------------- HOME: UNIT MAP --------------------
   function renderHome() {
-    const units = MathEngine.UNITS;
+    updateSemesterTabs();
+    const activeSem = MathStorage.getState().settings.semester || "all";
+    const indexedUnits = MathEngine.UNITS.map((u, idx) => ({
+      unit: u,
+      globalIdx: idx + 1,
+      sem: unitSemester(u, idx + 1)
+    })).filter((item) => activeSem === "all" || item.sem === activeSem);
+
     const perPage = unitPageSize();
-    const totalPages = Math.max(1, Math.ceil(units.length / perPage));
+    const totalPages = Math.max(1, Math.ceil(indexedUnits.length / perPage));
     if (unitPage >= totalPages) unitPage = totalPages - 1;
     if (unitPage < 0) unitPage = 0;
 
-    const slice = units.slice(unitPage * perPage, (unitPage + 1) * perPage);
+    const slice = indexedUnits.slice(unitPage * perPage, (unitPage + 1) * perPage);
     const grid = $("unit-grid");
     grid.innerHTML = "";
 
-    slice.forEach((u, idx) => {
-      const globalIdx = unitPage * perPage + idx + 1;
+    slice.forEach(({ unit: u, globalIdx, sem }) => {
       const starNum = MathStorage.getUnitStars(u.id);
       const stars = "★".repeat(starNum) + "☆".repeat(3 - starNum);
       const solved = MathStorage.getState().unitSolved[u.id] || 0;
+      const semLabel = sem === "5a" ? "🌸 五上" : "🌻 五下";
 
       const card = document.createElement("button");
       card.className = "unit-card";
@@ -88,7 +106,10 @@
       card.innerHTML = `
         <div>
           <div class="unit-card-head">
-            <span class="unit-pill" style="background:${u.bg};border-color:${u.border}">UNIT ${String(globalIdx).padStart(2, "0")}</span>
+            <div>
+              <span class="unit-pill" style="background:${u.bg};border-color:${u.border}">UNIT ${String(globalIdx).padStart(2, "0")}</span>
+              <span class="sem-tag">${semLabel}</span>
+            </div>
             <span class="unit-emoji">${u.emoji}</span>
           </div>
           <div class="unit-zh">${u.title}</div>
@@ -99,7 +120,7 @@
           <span>${stars}</span>
         </div>
       `;
-      card.addEventListener("click", () => openUnitModal(u, globalIdx));
+      card.addEventListener("click", () => openUnitModal(u, globalIdx, semLabel));
       grid.appendChild(card);
     });
 
@@ -116,10 +137,10 @@
     refreshHeaderStats();
   }
 
-  function openUnitModal(unit, num) {
+  function openUnitModal(unit, num, semLabel) {
     selectedUnit = unit;
     $("modal-unit-title").textContent = `${unit.emoji} 單元 ${num}：${unit.title}`;
-    $("modal-unit-sub").textContent = `${unit.sub} ・ 108 課綱五上／五下`;
+    $("modal-unit-sub").textContent = `${semLabel || ""} ・ ${unit.sub}`;
     $("modal-unit").classList.remove("hidden");
   }
 
@@ -379,7 +400,7 @@
       try {
         const info = JSON.parse(window.AndroidBridge.getDeviceInfo());
         $("device-info-text").textContent =
-          `離線版 v1.0.0 ・ ${info.brand} ${info.model} (${info.widthDp}×${info.heightDp}dp)`;
+          `離線版 v1.1.0 ・ ${info.brand} ${info.model} (${info.widthDp}×${info.heightDp}dp)`;
       } catch (_) {}
     }
 
@@ -436,6 +457,14 @@
     $("btn-settings").addEventListener("click", openSettings);
     $("btn-settings-close").addEventListener("click", closeSettings);
     $("btn-sol-close").addEventListener("click", closeSolutionModal);
+
+    ["all", "5a", "5b"].forEach((sem) => {
+      $(`btn-sem-${sem}`).addEventListener("click", () => {
+        MathStorage.updateSetting("semester", sem);
+        unitPage = 0;
+        renderHome();
+      });
+    });
 
     $("btn-bunny-tap").addEventListener("click", () => {
       bunnyIdx = (bunnyIdx + 1) % BUNNY_QUOTES.length;

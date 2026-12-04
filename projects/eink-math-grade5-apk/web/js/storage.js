@@ -20,7 +20,8 @@
       settings: {
         theme: "eink",       // "eink" | "color"
         orientation: "auto", // "auto" | "portrait" | "landscape"
-        sfx: true
+        sfx: true,
+        semester: "all"      // "all" | "5a" | "5b"
       }
     };
   }

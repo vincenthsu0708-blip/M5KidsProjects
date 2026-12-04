@@ -310,6 +310,44 @@ html, body {
   gap: var(--gap);
 }
 
+.semester-bar {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.sem-tab {
+  flex: 1;
+  font-family: inherit;
+  font-size: clamp(13px, 2vmin, 18px);
+  font-weight: 900;
+  color: var(--ink);
+  background: var(--surface);
+  border: var(--border-w) solid var(--border);
+  border-bottom-width: 4px;
+  border-radius: 999px;
+  min-height: 40px;
+  padding: 5px 10px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.sem-tab.active {
+  background: var(--pink-dark);
+  border-color: var(--pink-dark);
+  color: #ffffff;
+}
+
+.sem-tag {
+  font-size: clamp(11px, 1.5vmin, 14px);
+  font-weight: 900;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1.5px solid var(--border);
+  background: var(--surface-soft);
+  margin-left: 4px;
+}
+
 .unit-grid {
   flex: 1;
   min-height: 0;
