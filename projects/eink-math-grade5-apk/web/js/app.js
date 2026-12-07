@@ -65,7 +65,7 @@
   }
 
   function unitSemester(u, globalNum) {
-    return globalNum <= 6 ? "5a" : "5b";
+    return u.sem || (globalNum <= 10 ? "5a" : "5b");
   }
 
   function updateSemesterTabs() {
@@ -81,7 +81,7 @@
     const activeSem = MathStorage.getState().settings.semester || "all";
     const indexedUnits = MathEngine.UNITS.map((u, idx) => ({
       unit: u,
-      globalIdx: idx + 1,
+      unitNo: u.unitNo || (idx + 1),
       sem: unitSemester(u, idx + 1)
     })).filter((item) => activeSem === "all" || item.sem === activeSem);
 
@@ -94,7 +94,7 @@
     const grid = $("unit-grid");
     grid.innerHTML = "";
 
-    slice.forEach(({ unit: u, globalIdx, sem }) => {
+    slice.forEach(({ unit: u, unitNo, sem }) => {
       const starNum = MathStorage.getUnitStars(u.id);
       const stars = "★".repeat(starNum) + "☆".repeat(3 - starNum);
       const solved = MathStorage.getState().unitSolved[u.id] || 0;
@@ -107,7 +107,7 @@
         <div>
           <div class="unit-card-head">
             <div class="unit-badges">
-              <span class="unit-pill" style="background:${u.bg};border-color:${u.border}">UNIT ${String(globalIdx).padStart(2, "0")}</span>
+              <span class="unit-pill" style="background:${u.bg};border-color:${u.border}">U${String(unitNo).padStart(2, "0")}</span>
               <span class="sem-tag">${semLabel}</span>
             </div>
             <span class="unit-emoji">${u.emoji}</span>
@@ -120,7 +120,7 @@
           <span>${stars}</span>
         </div>
       `;
-      card.addEventListener("click", () => openUnitModal(u, globalIdx, semLabel));
+      card.addEventListener("click", () => openUnitModal(u, unitNo, semLabel));
       grid.appendChild(card);
     });
 
@@ -400,7 +400,7 @@
       try {
         const info = JSON.parse(window.AndroidBridge.getDeviceInfo());
         $("device-info-text").textContent =
-          `離線版 v1.1.0 ・ ${info.brand} ${info.model} (${info.widthDp}×${info.heightDp}dp)`;
+          `南一版 v2.0.0 ・ ${info.brand} ${info.model} (${info.widthDp}×${info.heightDp}dp)`;
       } catch (_) {}
     }
 
