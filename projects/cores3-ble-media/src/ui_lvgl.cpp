@@ -98,6 +98,7 @@ lv_obj_t* g_btnSetVol = nullptr;
 lv_obj_t* g_lblSetVol = nullptr;
 lv_obj_t* g_lblBrightPct = nullptr;
 lv_obj_t* g_barBrightness = nullptr;
+lv_obj_t* g_btnSleep[4] = {};
 
 // Touch Numeric Keypad overlay modal
 lv_obj_t* g_numpadScrim = nullptr;
@@ -106,11 +107,13 @@ lv_obj_t* g_lblNumpadVal = nullptr;
 
 UiCallbacks g_cb = {};
 uint8_t g_cachedBrightness = 80;
+uint16_t g_cachedSleepSec = app_cfg::kDefaultScreenSleepSec;
 VolumeSpeedMode g_cachedMode = VolumeSpeedMode::FiioR7;
 uint8_t g_cachedVolJump = 1;
 uint8_t g_cachedMaxSteps = 120;
 bool g_cachedVolCal = false;
 uint8_t g_cachedVolStep = 0;
+bool g_swallowTouch = false;
 
 char g_numpadBuf[8] = {};
 uint8_t g_numpadLen = 0;
@@ -133,6 +136,10 @@ void dispFlushCb(lv_display_t* disp, const lv_area_t* area, uint8_t* pxMap) {
 
 void touchReadCb(lv_indev_t* indev, lv_indev_data_t* data) {
     (void)indev;
+    if (g_swallowTouch) {
+        data->state = LV_INDEV_STATE_RELEASED;
+        return;
+    }
     const auto detail = M5.Touch.getDetail();
     if (detail.isPressed()) {
         data->state = LV_INDEV_STATE_PRESSED;
@@ -187,6 +194,10 @@ void syncSettingsModalWidgets() {
         char buf[12];
         snprintf(buf, sizeof(buf), "%u%%", static_cast<unsigned>(g_cachedBrightness));
         lv_label_set_text(g_lblBrightPct, buf);
+    }
+
+    for (int i = 0; i < 4; ++i) {
+        styleChoiceButton(g_btnSleep[i], g_cachedSleepSec == app_cfg::kScreenSleepOptionsSec[i], 0x0284C7);
     }
 }
 
@@ -346,6 +357,15 @@ void onBrightDeltaClicked(lv_event_t* e) {
         next = 100;
     }
     applyNewBrightness(static_cast<uint8_t>(next));
+}
+
+void onSleepOptionClicked(lv_event_t* e) {
+    const uint16_t sleepSec = static_cast<uint16_t>(reinterpret_cast<uintptr_t>(lv_event_get_user_data(e)));
+    g_cachedSleepSec = sleepSec;
+    syncSettingsModalWidgets();
+    if (g_cb.onScreenSleepChange != nullptr) {
+        g_cb.onScreenSleepChange(sleepSec);
+    }
 }
 
 lv_obj_t* buttonForAction(MediaAction action) {
@@ -769,8 +789,8 @@ void UiLvgl::buildSettingsOverlay(void* scrPtr) {
     lv_obj_add_flag(g_settingsScrim, LV_OBJ_FLAG_HIDDEN);
 
     lv_obj_t* card = lv_obj_create(g_settingsScrim);
-    lv_obj_set_pos(card, 14, 14);
-    lv_obj_set_size(card, 292, 212);
+    lv_obj_set_pos(card, 14, 8);
+    lv_obj_set_size(card, 292, 224);
     lv_obj_set_style_radius(card, 14, 0);
     lv_obj_set_style_bg_color(card, lv_color_hex(0x161B22), 0);
     lv_obj_set_style_bg_opa(card, LV_OPA_COVER, 0);
@@ -781,12 +801,12 @@ void UiLvgl::buildSettingsOverlay(void* scrPtr) {
     lv_obj_add_flag(card, LV_OBJ_FLAG_CLICKABLE);
 
     lv_obj_t* lblTitle = lv_label_create(card);
-    lv_obj_set_pos(lblTitle, 14, 12);
+    lv_obj_set_pos(lblTitle, 14, 10);
     lv_obj_set_style_text_font(lblTitle, &lv_font_montserrat_14, 0);
     lv_obj_set_style_text_color(lblTitle, lv_color_hex(0xF8FAFC), 0);
     lv_label_set_text(lblTitle, LV_SYMBOL_SETTINGS "  Settings");
 
-    createModalButton(card, 254, 8, 28, 28, LV_SYMBOL_CLOSE, &lv_font_montserrat_12,
+    createModalButton(card, 254, 6, 28, 26, LV_SYMBOL_CLOSE, &lv_font_montserrat_12,
                       onSettingsCloseClicked, nullptr);
 
     auto makeRowLabel = [&](int y, const char* txt) {
@@ -799,39 +819,39 @@ void UiLvgl::buildSettingsOverlay(void* scrPtr) {
     };
 
     // Row 1: Target Mode (Phone 15 / R7 120)
-    makeRowLabel(49, "Mode");
-    g_btnModePhone = createModalButton(card, 68, 42, 100, 30, "PHONE (15)", &lv_font_montserrat_12,
+    makeRowLabel(45, "Mode");
+    g_btnModePhone = createModalButton(card, 68, 38, 100, 28, "PHONE (15)", &lv_font_montserrat_12,
                                        onModeClicked,
                                        reinterpret_cast<void*>(static_cast<uintptr_t>(VolumeSpeedMode::Phone)));
-    g_btnModeR7 = createModalButton(card, 174, 42, 104, 30, "R7 (120)", &lv_font_montserrat_12,
+    g_btnModeR7 = createModalButton(card, 174, 38, 104, 28, "R7 (120)", &lv_font_montserrat_12,
                                     onModeClicked,
                                     reinterpret_cast<void*>(static_cast<uintptr_t>(VolumeSpeedMode::FiioR7)));
 
     // Row 2: Volume step per click (+1 / +3 / +5)
-    makeRowLabel(87, "Step");
+    makeRowLabel(81, "Step");
     const char* jumpLabels[3] = { "+1", "+3", "+5" };
     const uint8_t jumpVals[3] = { 1, 3, 5 };
     for (int i = 0; i < 3; ++i) {
-        g_btnJump[i] = createModalButton(card, 68 + i * 72, 80, 66, 30, jumpLabels[i], &lv_font_montserrat_12,
+        g_btnJump[i] = createModalButton(card, 68 + i * 72, 74, 66, 28, jumpLabels[i], &lv_font_montserrat_12,
                                          onVolJumpClicked,
                                          reinterpret_cast<void*>(static_cast<uintptr_t>(jumpVals[i])));
     }
 
     // Row 3: Manual Volume Input (opens Numeric Keypad) + Clear
-    makeRowLabel(126, "Vol");
-    g_btnSetVol = createModalButton(card, 68, 118, 150, 32, "Def: 60 / 120", &lv_font_montserrat_12,
+    makeRowLabel(117, "Vol");
+    g_btnSetVol = createModalButton(card, 68, 110, 150, 28, "Def: 60 / 120", &lv_font_montserrat_12,
                                     onOpenNumpadClicked, nullptr, &g_lblSetVol);
-    createModalButton(card, 224, 118, 54, 32, "CLR", &lv_font_montserrat_12,
+    createModalButton(card, 224, 110, 54, 28, "CLR", &lv_font_montserrat_12,
                       onClearVolCalClicked, nullptr);
 
     // Row 4: Brightness (-10% / bar / +10% / %)
-    makeRowLabel(169, "Bright");
-    lv_obj_t* btnBriMinus = createModalButton(card, 68, 162, 34, 30, LV_SYMBOL_MINUS, &lv_font_montserrat_12,
+    makeRowLabel(153, "Bright");
+    lv_obj_t* btnBriMinus = createModalButton(card, 68, 146, 34, 28, LV_SYMBOL_MINUS, &lv_font_montserrat_12,
                                               onBrightDeltaClicked, reinterpret_cast<void*>(static_cast<intptr_t>(-10)));
     lv_obj_set_ext_click_area(btnBriMinus, 4);
 
     g_barBrightness = lv_bar_create(card);
-    lv_obj_set_pos(g_barBrightness, 108, 171);
+    lv_obj_set_pos(g_barBrightness, 108, 154);
     lv_obj_set_size(g_barBrightness, 86, 12);
     lv_bar_set_range(g_barBrightness, 10, 100);
     lv_bar_set_value(g_barBrightness, 80, LV_ANIM_OFF);
@@ -840,17 +860,26 @@ void UiLvgl::buildSettingsOverlay(void* scrPtr) {
     lv_obj_set_style_bg_color(g_barBrightness, lv_color_hex(0x334155), LV_PART_MAIN);
     lv_obj_set_style_bg_color(g_barBrightness, lv_color_hex(0xFA243C), LV_PART_INDICATOR);
 
-    lv_obj_t* btnBriPlus = createModalButton(card, 200, 162, 34, 30, LV_SYMBOL_PLUS, &lv_font_montserrat_12,
+    lv_obj_t* btnBriPlus = createModalButton(card, 200, 146, 34, 28, LV_SYMBOL_PLUS, &lv_font_montserrat_12,
                                              onBrightDeltaClicked, reinterpret_cast<void*>(static_cast<intptr_t>(10)));
     lv_obj_set_ext_click_area(btnBriPlus, 4);
 
     g_lblBrightPct = lv_label_create(card);
-    lv_obj_set_pos(g_lblBrightPct, 238, 169);
+    lv_obj_set_pos(g_lblBrightPct, 238, 153);
     lv_obj_set_size(g_lblBrightPct, 42, 16);
     lv_obj_set_style_text_font(g_lblBrightPct, &lv_font_montserrat_12, 0);
     lv_obj_set_style_text_color(g_lblBrightPct, lv_color_hex(0xCBD5E1), 0);
     lv_obj_set_style_text_align(g_lblBrightPct, LV_TEXT_ALIGN_RIGHT, 0);
     lv_label_set_text(g_lblBrightPct, "80%");
+
+    // Row 5: Auto Screen Sleep (5s / 8s / 15s / OFF)
+    makeRowLabel(189, "Sleep");
+    const char* sleepLabels[4] = { "5s", "8s", "15s", "OFF" };
+    for (int i = 0; i < 4; ++i) {
+        g_btnSleep[i] = createModalButton(card, 68 + i * 54, 182, 50, 28, sleepLabels[i], &lv_font_montserrat_12,
+                                          onSleepOptionClicked,
+                                          reinterpret_cast<void*>(static_cast<uintptr_t>(app_cfg::kScreenSleepOptionsSec[i])));
+    }
 }
 
 void UiLvgl::buildNumpadOverlay(void* scrPtr) {
@@ -932,7 +961,9 @@ void UiLvgl::buildNumpadOverlay(void* scrPtr) {
 void UiLvgl::update(uint32_t nowMs, const UiStatusSnapshot& status) {
     updateActionButtonHighlight(nowMs);
     updateVolumeBarExpand(nowMs);
-    updateEqualizerAnimation(nowMs, status.isPlaying && !status.isMuted);
+    if (!screenAsleep_) {
+        updateEqualizerAnimation(nowMs, status.isPlaying && !status.isMuted);
+    }
 
     if (bannerOverrideActive_ && nowMs >= bannerOverrideExpireMs_) {
         bannerOverrideActive_ = false;
@@ -955,7 +986,8 @@ void UiLvgl::update(uint32_t nowMs, const UiStatusSnapshot& status) {
                          status.estVolumePct != lastStatus_.estVolumePct ||
                          status.volStep != lastStatus_.volStep ||
                          status.volMaxSteps != lastStatus_.volMaxSteps ||
-                         status.brightness != lastStatus_.brightness;
+                         status.brightness != lastStatus_.brightness ||
+                         status.screenSleepSec != lastStatus_.screenSleepSec;
 
     if (!changed) {
         return;
@@ -963,6 +995,7 @@ void UiLvgl::update(uint32_t nowMs, const UiStatusSnapshot& status) {
 
     // Sync cached settings state
     g_cachedBrightness = status.brightness;
+    g_cachedSleepSec = status.screenSleepSec;
     g_cachedMode = status.speedMode;
     g_cachedVolJump = status.volJump;
     g_cachedMaxSteps = status.volMaxSteps;
@@ -1166,6 +1199,14 @@ void UiLvgl::setTrackMetadata(const char* title, const char* subtitle) {
     if (!bannerOverrideActive_) {
         refreshMetadataLabels(lastStatus_);
     }
+}
+
+void UiLvgl::setTouchSwallow(bool swallow) {
+    g_swallowTouch = swallow;
+}
+
+void UiLvgl::setScreenAsleep(bool asleep) {
+    screenAsleep_ = asleep;
 }
 
 void UiLvgl::updateActionButtonHighlight(uint32_t nowMs) {

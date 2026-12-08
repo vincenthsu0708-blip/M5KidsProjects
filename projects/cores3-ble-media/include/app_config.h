@@ -38,6 +38,8 @@ constexpr uint8_t kHidQueueCapacity = 16;
 constexpr uint16_t kScreenWidth = 320;
 constexpr uint16_t kScreenHeight = 240;
 constexpr uint8_t kBrightnessLevels[3] = {80, 30, 10}; // Percentage presets (10..100%)
+constexpr uint16_t kScreenSleepOptionsSec[4] = {5, 8, 15, 0}; // Auto backlight-off presets (0 = OFF)
+constexpr uint16_t kDefaultScreenSleepSec = 8;                // Default idle timeout before backlight off
 constexpr uint32_t kBatteryPollIntervalMs = 5000;
 constexpr uint32_t kActionFlashMs = 180;
 

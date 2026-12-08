@@ -28,6 +28,11 @@ uint8_t g_volStepR7 = 60;
 
 uint8_t g_brightness = app_cfg::kBrightnessLevels[0];
 uint8_t g_brightnessIdx = 0;
+uint16_t g_screenSleepSec = app_cfg::kDefaultScreenSleepSec;
+bool g_screenAsleep = false;
+bool g_swallowTouchUntilRelease = false;
+uint32_t g_lastActivityMs = 0;
+
 uint8_t g_batteryPct = 100;
 bool g_isCharging = false;
 uint32_t g_lastBatteryPollMs = 0;
@@ -62,6 +67,34 @@ void refreshPowerState() {
     g_isCharging = (M5.Power.isCharging() == m5::Power_Class::is_charging_t::is_charging);
 }
 
+uint8_t brightnessPctToPwm(uint8_t pct) {
+    return static_cast<uint8_t>((static_cast<uint16_t>(pct) * 255U + 50U) / 100U);
+}
+
+void applyActiveBrightness() {
+    const uint8_t pwm = brightnessPctToPwm(g_brightness);
+    M5.Display.setBrightness(pwm);
+}
+
+void wakeScreen(uint32_t nowMs) {
+    g_lastActivityMs = nowMs;
+    if (g_screenAsleep) {
+        g_screenAsleep = false;
+        g_ui.setScreenAsleep(false);
+        applyActiveBrightness();
+        Serial.printf("[Power] Display wake -> %u%%\n", static_cast<unsigned>(g_brightness));
+    }
+}
+
+void sleepScreen() {
+    if (!g_screenAsleep) {
+        g_screenAsleep = true;
+        g_ui.setScreenAsleep(true);
+        M5.Display.setBrightness(0);
+        Serial.println("[Power] Display backlight auto-off (idle)");
+    }
+}
+
 void setBrightnessValue(uint8_t pct) {
     if (pct < 10) {
         pct = 10;
@@ -69,19 +102,13 @@ void setBrightnessValue(uint8_t pct) {
         pct = 100;
     }
     g_brightness = pct;
-    const uint8_t pwm = static_cast<uint8_t>((static_cast<uint16_t>(pct) * 255U + 50U) / 100U);
-    M5.Display.setBrightness(pwm);
+    const uint8_t pwm = brightnessPctToPwm(pct);
+    if (!g_screenAsleep) {
+        M5.Display.setBrightness(pwm);
+    }
     Serial.printf("[Power] Brightness -> %u%% (pwm=%u)\n",
                   static_cast<unsigned>(pct),
                   static_cast<unsigned>(pwm));
-}
-
-void wakeDisplayIfDim(uint32_t nowMs) {
-    if (g_brightness <= 10) {
-        g_brightnessIdx = 0;
-        setBrightnessValue(app_cfg::kBrightnessLevels[g_brightnessIdx]);
-        g_ui.showBannerMessage("BRIGHT 80%", nowMs);
-    }
 }
 
 void dispatchMediaAction(MediaAction action, const char* sourceTag) {
@@ -89,7 +116,7 @@ void dispatchMediaAction(MediaAction action, const char* sourceTag) {
         return;
     }
     const uint32_t now = millis();
-    wakeDisplayIfDim(now);
+    wakeScreen(now);
 
     bool queued = false;
     uint8_t& curStep = activeVolStepRef();
@@ -153,7 +180,7 @@ void onTouchMediaAction(MediaAction action) {
 void onTouchPlayIconSync() {
     g_isPlaying = !g_isPlaying;
     const uint32_t now = millis();
-    wakeDisplayIfDim(now);
+    wakeScreen(now);
     g_ui.showBannerMessage(g_isPlaying ? "SYNC: PLAYING" : "SYNC: PAUSED", now);
     Serial.printf("[UI] Play/Pause icon manually synced to %s (no BLE sent)\n",
                   g_isPlaying ? "PLAYING" : "PAUSED");
@@ -166,6 +193,7 @@ void onSettingsModeChange(VolumeSpeedMode newMode) {
         activeVolStepRef() = activeVolDefault();
     }
     const uint32_t now = millis();
+    wakeScreen(now);
     const char* label = (g_speedMode == VolumeSpeedMode::FiioR7) ? "MODE: FIIO R7" : "MODE: PHONE";
     g_ui.showBannerMessage(label, now);
     Serial.printf("[Settings] Mode -> %s (vol=%u/%u default)\n",
@@ -175,12 +203,14 @@ void onSettingsModeChange(VolumeSpeedMode newMode) {
 void onSettingsVolJumpChange(uint8_t newJump) {
     if (newJump == 1 || newJump == 3 || newJump == 5) {
         g_volJump = newJump;
+        wakeScreen(millis());
         Serial.printf("[Settings] Volume jump -> %u\n", static_cast<unsigned>(g_volJump));
     }
 }
 
 void onSettingsVolManualSet(bool calibrated, uint8_t value) {
     g_volCalibrated = calibrated;
+    wakeScreen(millis());
     const uint8_t maxSteps = activeVolMax();
     if (calibrated) {
         activeVolStepRef() = (value > maxSteps) ? maxSteps : value;
@@ -196,10 +226,26 @@ void onSettingsVolManualSet(bool calibrated, uint8_t value) {
 }
 
 void onTouchBrightnessChanged(uint8_t newBrightness) {
+    wakeScreen(millis());
     setBrightnessValue(newBrightness);
 }
 
+void onSettingsScreenSleepChange(uint16_t sleepSec) {
+    g_screenSleepSec = sleepSec;
+    const uint32_t now = millis();
+    wakeScreen(now);
+    char msg[24];
+    if (sleepSec == 0) {
+        snprintf(msg, sizeof(msg), "SLEEP: OFF");
+    } else {
+        snprintf(msg, sizeof(msg), "SLEEP: %uS", static_cast<unsigned>(sleepSec));
+    }
+    g_ui.showBannerMessage(msg, now);
+    Serial.printf("[Settings] Screen auto-sleep -> %us\n", static_cast<unsigned>(sleepSec));
+}
+
 void cycleBrightness(uint32_t nowMs) {
+    wakeScreen(nowMs);
     g_brightnessIdx = (g_brightnessIdx + 1) % 3;
     setBrightnessValue(app_cfg::kBrightnessLevels[g_brightnessIdx]);
 
@@ -236,18 +282,39 @@ void setup() {
     cb.onVolJumpChange = onSettingsVolJumpChange;
     cb.onVolManualSet = onSettingsVolManualSet;
     cb.onBrightnessChange = onTouchBrightnessChanged;
+    cb.onScreenSleepChange = onSettingsScreenSleepChange;
 
     if (!g_ui.begin(cb)) {
         Serial.println("[CoreS3-Media] UI init failed!");
     }
+
+    g_lastActivityMs = millis();
 }
 
 void loop() {
     M5.update();
     const uint32_t now = millis();
 
+    // 0. Touch wake-up & activity tracking (first tap while asleep only wakes screen to prevent mis-taps)
+    const auto touchDetail = M5.Touch.getDetail();
+    if (touchDetail.isPressed()) {
+        if (g_screenAsleep) {
+            wakeScreen(now);
+            g_swallowTouchUntilRelease = true;
+            g_ui.setTouchSwallow(true);
+        } else if (!g_swallowTouchUntilRelease) {
+            g_lastActivityMs = now;
+        }
+    } else if (g_swallowTouchUntilRelease) {
+        g_swallowTouchUntilRelease = false;
+        g_ui.setTouchSwallow(false);
+    }
+
     // Restore midpoint defaults when BLE disconnects until user inputs current volume
     const bool bleConn = g_bleHid.isConnected();
+    if (bleConn != g_wasBleConnected) {
+        wakeScreen(now);
+    }
     if (g_wasBleConnected && !bleConn) {
         g_volCalibrated = false;
         g_volStepPhone = 8;
@@ -257,7 +324,11 @@ void loop() {
 
     // 1. Poll FACES Gamepad (0x08 via M5.In_I2C)
     const GamepadEvents gpEvents = g_gamepad.update(now, g_speedMode);
+    if (g_gamepad.isPresent() && g_gamepad.rawByte() != 0xFF) {
+        wakeScreen(now);
+    }
     if (gpEvents.unbondTriggered) {
+        wakeScreen(now);
         g_bleHid.clearAllBonds();
         g_volCalibrated = false;
         g_volStepPhone = 8;
@@ -269,17 +340,23 @@ void loop() {
         dispatchMediaAction(gpEvents.mediaAction, "Gamepad");
     }
 
-    // 2. Drive non-blocking BLE HID press/release state machine
+    // 2. Auto-off screen backlight when idle
+    if (!g_screenAsleep && g_screenSleepSec > 0 &&
+        (now - g_lastActivityMs >= static_cast<uint32_t>(g_screenSleepSec) * 1000UL)) {
+        sleepScreen();
+    }
+
+    // 3. Drive non-blocking BLE HID press/release state machine
     g_bleHid.update(now);
 
-    // 3. Periodically update battery percentage & charging status
+    // 4. Periodically update battery percentage & charging status
     if (now - g_lastBatteryPollMs >= kPowerPollIntervalMs) {
         g_lastBatteryPollMs = now;
         refreshPowerState();
         g_bleHid.setBatteryLevel(g_batteryPct);
     }
 
-    // 4. Refresh LVGL UI and handle rendering
+    // 5. Refresh LVGL UI and handle rendering
     UiStatusSnapshot snap;
     snap.bleConnected = bleConn;
     snap.bondedCount = g_bleHid.bondedCount();
@@ -299,6 +376,7 @@ void loop() {
     snap.volMaxSteps = activeVolMax();
     snap.estVolumePct = activeVolPct();
     snap.brightness = g_brightness;
+    snap.screenSleepSec = g_screenSleepSec;
 
     g_ui.update(now, snap);
     lv_timer_handler();

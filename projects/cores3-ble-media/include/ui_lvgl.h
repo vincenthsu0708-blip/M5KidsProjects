@@ -27,6 +27,7 @@ struct UiStatusSnapshot {
     uint8_t volMaxSteps = 120;
     uint8_t estVolumePct = 0;
     uint8_t brightness = 80; // Percentage 10..100%
+    uint16_t screenSleepSec = app_cfg::kDefaultScreenSleepSec; // 0 = Always On
 };
 
 using ActionCallback = void (*)(MediaAction action);
@@ -35,6 +36,7 @@ using SpeedModeChangeCallback = void (*)(VolumeSpeedMode newMode);
 using VolJumpChangeCallback = void (*)(uint8_t newJump);
 using VolManualSetCallback = void (*)(bool calibrated, uint8_t value);
 using BrightnessChangeCallback = void (*)(uint8_t newBrightness);
+using ScreenSleepChangeCallback = void (*)(uint16_t sleepSec);
 
 struct UiCallbacks {
     ActionCallback onAction = nullptr;
@@ -43,6 +45,7 @@ struct UiCallbacks {
     VolJumpChangeCallback onVolJumpChange = nullptr;
     VolManualSetCallback onVolManualSet = nullptr;
     BrightnessChangeCallback onBrightnessChange = nullptr;
+    ScreenSleepChangeCallback onScreenSleepChange = nullptr;
 };
 
 class UiLvgl {
@@ -53,6 +56,8 @@ public:
     void flashAction(MediaAction action, const char* sourceTag, uint32_t nowMs);
     void showBannerMessage(const char* title, uint32_t nowMs);
     void setTrackMetadata(const char* title, const char* subtitle);
+    void setTouchSwallow(bool swallow);
+    void setScreenAsleep(bool asleep);
 
 private:
     void buildUi();
@@ -74,6 +79,7 @@ private:
     MediaAction lastVolDir_ = MediaAction::None;
     uint32_t lastEqStepMs_ = 0;
     uint8_t eqPhase_ = 0;
+    bool screenAsleep_ = false;
 
     uint32_t bannerOverrideExpireMs_ = 0;
     bool bannerOverrideActive_ = false;

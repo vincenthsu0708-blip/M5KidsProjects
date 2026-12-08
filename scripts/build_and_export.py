@@ -72,7 +72,7 @@ APPS = [
     {
         "id": "ble_media",
         "name": "CoreS3 BLE 藍牙多媒體遙控器",
-        "description": "M5Stack CoreS3 搭配 FACES Gamepad3 的 BLE HID 多媒體遙控器（LVGL 觸控介面，支援播放/暫停、上下曲、音量控制與靜音）。",
+        "description": "M5Stack CoreS3 搭配 FACES Gamepad3 的 BLE HID 多媒體遙控器（LVGL 觸控介面，支援播放/暫停、上下曲、音量控制、靜音與閒置自動熄屏省電）。",
         "icon": "🎮",
         "targets": [
             {
@@ -243,12 +243,39 @@ def build_and_export(selected_apps: set[str] | None, skip_build: bool) -> None:
                     "size": pack_path.stat().st_size,
                     "sha256": sha256_file(pack_path),
                 }
+        # Preserve extra fields (e.g. android_apk, legacy_apk) from existing catalog
+        if app_id in existing_catalog:
+            for extra_key in ("android_apk", "legacy_apk"):
+                if extra_key in existing_catalog[app_id] and extra_key not in app_entry:
+                    app_entry[extra_key] = existing_catalog[app_id][extra_key]
+        existing_catalog[app_id] = app_entry
         catalog_apps.append(app_entry)
+
+    # Preserve existing catalog apps that are not managed by ESP APPS (e.g. math_grade5 APK-only app)
+    managed_ids = {a["id"] for a in APPS}
+    final_apps = []
+    if catalog_path.exists():
+        try:
+            old_order = [item["id"] for item in json.loads(catalog_path.read_text(encoding="utf-8")).get("apps", [])]
+        except Exception:
+            old_order = []
+    else:
+        old_order = []
+
+    seen_ids = set()
+    for app_id in old_order:
+        if app_id in existing_catalog:
+            final_apps.append(existing_catalog[app_id])
+            seen_ids.add(app_id)
+    for app_entry in catalog_apps:
+        if app_entry["id"] not in seen_ids:
+            final_apps.append(app_entry)
+            seen_ids.add(app_entry["id"])
 
     catalog_data = {
         "updated_at": now_iso,
         "version": version_tag,
-        "apps": catalog_apps,
+        "apps": final_apps,
     }
     catalog_path.write_text(
         json.dumps(catalog_data, ensure_ascii=False, indent=2) + "\n",
