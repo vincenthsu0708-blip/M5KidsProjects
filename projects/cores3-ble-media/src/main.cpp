@@ -37,6 +37,7 @@ uint8_t g_batteryPct = 100;
 bool g_isCharging = false;
 uint32_t g_lastBatteryPollMs = 0;
 bool g_wasBleConnected = false;
+uint8_t g_prevGamepadRawByte = 0xFF;
 
 // Optimistic local media state (BLE HID is one-way; long-press Play icon syncs manually)
 bool g_isPlaying = false;
@@ -272,6 +273,7 @@ void setup() {
     refreshPowerState();
 
     g_gamepad.begin();
+    g_prevGamepadRawByte = g_gamepad.rawByte();
     g_bleHid.setBatteryLevel(g_batteryPct);
     g_bleHid.begin();
 
@@ -297,7 +299,8 @@ void loop() {
 
     // 0. Touch wake-up & activity tracking (first tap while asleep only wakes screen to prevent mis-taps)
     const auto touchDetail = M5.Touch.getDetail();
-    if (touchDetail.isPressed()) {
+    const bool touchActive = (M5.Touch.getCount() > 0) && touchDetail.isPressed();
+    if (touchActive) {
         if (g_screenAsleep) {
             wakeScreen(now);
             g_swallowTouchUntilRelease = true;
@@ -324,8 +327,12 @@ void loop() {
 
     // 1. Poll FACES Gamepad (0x08 via M5.In_I2C)
     const GamepadEvents gpEvents = g_gamepad.update(now, g_speedMode);
-    if (g_gamepad.isPresent() && g_gamepad.rawByte() != 0xFF) {
+    const uint8_t curGamepadRaw = g_gamepad.rawByte();
+    if (g_gamepad.isPresent() && curGamepadRaw != g_prevGamepadRawByte) {
+        g_prevGamepadRawByte = curGamepadRaw;
         wakeScreen(now);
+    } else {
+        g_prevGamepadRawByte = curGamepadRaw;
     }
     if (gpEvents.unbondTriggered) {
         wakeScreen(now);

@@ -1,6 +1,6 @@
 {
-  "updated_at": "2026-12-08 05:02 UTC",
-  "version": "2026.12.08-36e50b5",
+  "updated_at": "2026-12-08 08:17 UTC",
+  "version": "2026.12.08-84b1939",
   "apps": [
     {
       "id": "intercom",
@@ -120,16 +120,16 @@
           "device": "cores3",
           "device_name": "M5Stack CoreS3",
           "chip_family": "ESP32-S3",
-          "version": "2026.12.08-36e50b5",
-          "built_at": "2026-12-08 05:02 UTC",
+          "version": "2026.12.08-84b1939",
+          "built_at": "2026-12-08 08:17 UTC",
           "sd_bin": "firmware/ble_media/BleMediaRemote_CoreS3.bin",
           "sd_filename": "BleMediaRemote_CoreS3.bin",
-          "sd_size": 1277744,
-          "sd_sha256": "576ea54c72f7e1eec9d55d6742f0184ab8d9779a8c62e3693de04b4e10cd2020",
+          "sd_size": 1277776,
+          "sd_sha256": "c71890978bbf5e84a6836b245dd0ae73a9b797077a2bf91f0c80a8fd86fa5c59",
           "merged_bin": "firmware/ble_media/ble_media_cores3_merged.bin",
           "merged_filename": "ble_media_cores3_merged.bin",
-          "merged_size": 1343280,
-          "merged_sha256": "e33afa5124c7e91b051dcf834edbab5f6f55fdfbe8243e6fdb1f4b9a0608e7ba",
+          "merged_size": 1343312,
+          "merged_sha256": "73ddfe8d3cfa886beaa81c37c720e14de0fec28cb6fb8574e149016c45cddbdb",
           "manifest": "firmware/ble_media/manifest_ble_media_cores3.json"
         }
       ]
